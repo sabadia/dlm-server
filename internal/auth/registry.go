@@ -57,6 +57,9 @@ type Principal struct {
 	Scope Scope
 	// Primary is true for the token in the token file.
 	Primary bool
+	// Web is true for a browser session of the web UI; ID is then the
+	// session's ID.
+	Web bool
 }
 
 // Token is a named token as it is listed: never the secret itself.

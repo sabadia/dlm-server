@@ -9,6 +9,13 @@ the name in `dlm openapi`, where the full request and response schemas are.
 
 | Method | Path | Operation | Summary |
 |---|---|---|---|
+| POST | `/v1/auth/login` | `web-login` | Sign in to the web UI |
+| POST | `/v1/auth/logout` | `web-logout` | Sign out of the web UI |
+| DELETE | `/v1/auth/password` | `clear-web-password` | Remove the web password |
+| PUT | `/v1/auth/password` | `set-web-password` | Set the web username and password |
+| GET | `/v1/auth/session` | `get-auth-session` | Sign-in state of the web UI |
+| GET | `/v1/auth/sessions` | `list-web-sessions` | List browser sessions |
+| DELETE | `/v1/auth/sessions/{id}` | `delete-web-session` | End a browser session |
 | POST | `/v1/auth/token/rotate` | `rotate-token` | Replace the primary token |
 | GET | `/v1/auth/tokens` | `list-tokens` | List named tokens |
 | POST | `/v1/auth/tokens` | `create-token` | Create a named token |

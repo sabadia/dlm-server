@@ -17,6 +17,10 @@ config directory, or `--config` / `DLM_CONFIG`. Lists are comma-separated.
 | `server.tls_cert`, `server.tls_key` | string | none | Certificate and key files. |
 | `server.allowed_origins` | list | none | Browser origins allowed to call the API. No wildcard. |
 | `server.fs_roots` | list | none | Directories `dlm fs` may show. Empty turns it off. |
+| `server.web_ui` | bool | true | Serve the web UI at `/`. |
+| `server.web_dir` | string | none | Serve the web UI from this directory instead of the copy built in (for developing it). |
+| `server.web_auth.username` | string | none | The web username. Read-only here: set both with `dlm web password set`. |
+| `server.web_auth.password_hash` | string | none | The argon2id hash of the web password, shown as `***`. Read-only here: `dlm web password set`. Environment form `DLM_SERVER_WEB_AUTH_PASSWORD_HASH` works for containers. |
 | `server.shutdown_timeout` | duration | 10s | Grace period when stopping. |
 | `log.level` | string | info | debug, info, warn, error. |
 | `log.format` | string | json | json or text. |
