@@ -241,6 +241,9 @@ func (s *Store) Plugins() storage.PluginRepository { return pluginRepo{s} }
 // Tokens returns the named API token repository.
 func (s *Store) Tokens() storage.TokenRepository { return tokenRepo{s} }
 
+// Sessions returns the web session repository.
+func (s *Store) Sessions() storage.SessionRepository { return sessionRepo{s} }
+
 // Transfer returns the transfer history repository.
 func (s *Store) Transfer() storage.TransferRepository { return transferRepo{s} }
 

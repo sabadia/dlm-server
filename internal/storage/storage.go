@@ -400,6 +400,36 @@ type TokenRepository interface {
 	Touch(ctx context.Context, id string, at time.Time) error
 }
 
+// SessionRecord is a browser session of the web UI as stored: the hash of its
+// secret, never the secret.
+type SessionRecord struct {
+	ID         string
+	Hash       string
+	Username   string
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+	UserAgent  string
+	RemoteAddr string
+}
+
+// SessionRepository persists browser sessions.
+type SessionRepository interface {
+	// Create inserts the session.
+	Create(ctx context.Context, s *SessionRecord) error
+	// List returns every session ordered by creation time.
+	List(ctx context.Context) ([]*SessionRecord, error)
+	// Delete removes the session; a missing one returns domain.ErrNotFound.
+	Delete(ctx context.Context, id string) error
+	// DeleteAllExcept removes every session but keep (empty removes all) and
+	// returns how many were removed.
+	DeleteAllExcept(ctx context.Context, keep string) (int, error)
+	// DeleteExpired removes the sessions that ended before the given time.
+	DeleteExpired(ctx context.Context, before time.Time) (int, error)
+	// Touch records that the session was used, and until when it now lasts.
+	Touch(ctx context.Context, id string, seen, expires time.Time) error
+}
+
 // TransferRow is the bytes one queue and engine transferred in one hour.
 type TransferRow struct {
 	// Bucket is the start of the hour (UTC).
@@ -489,6 +519,8 @@ type Store interface {
 	Transfer() TransferRepository
 	// Tokens returns the named API tokens.
 	Tokens() TokenRepository
+	// Sessions returns the browser sessions of the web UI.
+	Sessions() SessionRepository
 	// WithTx runs fn in a transaction. The Store passed to fn is bound to the
 	// transaction; it is committed when fn returns nil and rolled back when
 	// fn returns an error or panics. Calling WithTx on the transaction-bound

@@ -9,6 +9,13 @@ the name in `dlm openapi`, where the full request and response schemas are.
 
 | Method | Path | Operation | Summary |
 |---|---|---|---|
+| POST | `/v1/auth/login` | `web-login` | Sign in to the web UI |
+| POST | `/v1/auth/logout` | `web-logout` | Sign out of the web UI |
+| DELETE | `/v1/auth/password` | `clear-web-password` | Remove the web password |
+| PUT | `/v1/auth/password` | `set-web-password` | Set the web username and password |
+| GET | `/v1/auth/session` | `get-auth-session` | Sign-in state of the web UI |
+| GET | `/v1/auth/sessions` | `list-web-sessions` | List browser sessions |
+| DELETE | `/v1/auth/sessions/{id}` | `delete-web-session` | End a browser session |
 | POST | `/v1/auth/token/rotate` | `rotate-token` | Replace the primary token |
 | GET | `/v1/auth/tokens` | `list-tokens` | List named tokens |
 | POST | `/v1/auth/tokens` | `create-token` | Create a named token |
@@ -200,6 +207,7 @@ the name in `dlm openapi`, where the full request and response schemas are.
 | DELETE | `/v1/tasks/{id}` | `delete-task` | Delete a task |
 | GET | `/v1/tasks/{id}` | `get-task` | Get a task |
 | PATCH | `/v1/tasks/{id}` | `update-task` | Update a task |
+| GET | `/v1/tasks/{id}/content` | `download-task-file` | Download a finished file |
 | PATCH | `/v1/tasks/{id}/files` | `update-task-files` | Choose the files of a task |
 | POST | `/v1/tasks/{id}/move` | `move-task` | Move a task to another queue |
 | POST | `/v1/tasks/{id}/refresh` | `refresh-task` | Refresh a task's link |

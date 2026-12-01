@@ -43,6 +43,9 @@ func (s *Server) buildHandler() (http.Handler, error) {
 	}))
 
 	var h http.Handler = s.mux
+	if s.ui != nil {
+		h = s.routeUI(h)
+	}
 	h = s.authMiddleware(h)
 	h = bodyLimitMiddleware(h, MaxBodyBytes)
 	h = csrf.Handler(h)
@@ -164,10 +167,18 @@ func pathMatches(pattern, path string) bool {
 
 func (s *Server) authMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !s.throttleLogin(w, r) {
+			return
+		}
 		p, authed := s.authenticate(r.Context(), r.Header.Get("Authorization"))
+		if !authed {
+			// A browser carries no token: its session cookie stands in. Cross-site
+			// requests with it are refused by CrossOriginProtection and SameSite.
+			p, authed = s.sessionPrincipal(r)
+		}
 		if !authed && s.requiresAuth(r) {
 			w.Header().Set("WWW-Authenticate", `Bearer realm="dlm"`)
-			writeProblem(w, http.StatusUnauthorized, "missing or invalid bearer token")
+			writeProblem(w, http.StatusUnauthorized, "missing or invalid bearer token or session")
 			return
 		}
 		if authed && p.Scope == auth.ScopeRead {
@@ -188,6 +199,8 @@ func (s *Server) authMiddleware(next http.Handler) http.Handler {
 			ctx = context.WithValue(ctx, principalKey{}, p)
 		}
 		ctx = context.WithValue(ctx, localKey{}, isLoopbackRemote(r.RemoteAddr))
+		ctx = context.WithValue(ctx, trulyLocalKey{}, isTrulyLocal(r))
+		ctx = context.WithValue(ctx, clientKey{}, client{addr: r.RemoteAddr, userAgent: r.UserAgent()})
 		if authed && p.Scope == auth.ScopeExtension {
 			// What an extension token starts is held to its limits all the way
 			// down: no connection to this machine, and the task is marked so.

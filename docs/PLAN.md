@@ -14,6 +14,7 @@ Research basis: Gopeed (commit `5462b14`, Oct 17 2026) was cloned and its Go bac
 | Access | Binds to loopback; bearer token required; optional remote mode with TLS |
 | Flutter link | Sidecar daemon, talks over REST + SSE (no cgo/FFI) |
 | Plugins | JS plugin runtime in a **later phase**; hook interfaces designed now |
+| Web UI | A Flutter web build served by the daemon at `/` (embedded in the binary). Browsers sign in with a username and password (session cookie); a bearer token keeps working remotely with or without a password. The UI is shown to other machines only once a password is set. |
 | Extras | yt-dlp engine, MCP server, archive auto-extract, webhooks + post-actions |
 | ffmpeg | System ffmpeg on PATH, else auto-downloaded static build (nothing GPL linked into our binary) |
 
@@ -343,6 +344,17 @@ Plan: https://github.com/sabadia/dlm-extension/blob/main/docs/PLAN.md. A Chrome/
 - [x] P14.6 Event task.refresh.requested (#142) — emitted when a task enters `awaiting_link` with the extension-capture strategy (task, page URL, deadline, fingerprint); review capture matching so a browser capture of the same file refreshes the waiting task reliably.
 - [x] P14.7 Larger .torrent uploads (#143) — `POST /v1/tasks/torrent` (`add-torrent-file`, `dlm task add FILE.torrent`) takes the `.torrent` file as the request body (`application/x-bittorrent`) up to 16 MiB, options in the query; a `data:` URL in the JSON of `POST /v1/tasks` keeps the 1 MiB limit. Extension tokens may use it.
 - [x] P14.8 Rate limits and size caps for extension tokens (#144) — per-token rate limits (writes 10/s burst 30, reads 50/s burst 100; 429 `rate_limited` with `Retry-After`) and caps on one capture (200 cookies, 64 headers, 100 media candidates, 100 tasks per batch); other tokens are not limited.
+
+### Phase 15: Web UI (requested for the dlm-app web version)
+
+A browser version of the dlm app, installed with the daemon and reached over HTTP. Plan: dlm-app `docs/PLAN.md`, Web.
+
+- [x] P15.1 (#189) Web sign-in config — `server.web_auth.username` / `password_hash` (argon2id, secret, written only by `dlm web password set` / `PUT /v1/auth/password`), `server.web_ui`, `server.web_dir`; a remote bind needs TLS but **not** a password (tokens keep working)
+- [x] P15.2 (#190) Browser sessions — `web_sessions` table (hash only), `dlm_session` cookie (HttpOnly, SameSite=Strict, Secure with TLS), 7 day idle / 30 day absolute, at most 50; `get-auth-session`, `web-login`, `web-logout`, `set-web-password`, `clear-web-password`, `list-web-sessions`, `delete-web-session` with `dlm web …`; per-address login throttle; the strict "truly local" check (loopback peer and Host, no proxy headers)
+- [x] P15.3 (#191) Serve the UI — `internal/webui` at `/` (CSP and other headers, ETag, cached gzip, SPA fallback), never shadowing `/v1`, `/mcp`, `/openapi*`, `/docs`; withheld from other machines until a password is set; embedded placeholder, `tools/fetch_web.sh` + `packaging/web-version` for the release bundle
+- [x] P15.4 (#192) Download finished files — `GET /v1/tasks/{id}/content` (`download-task-file`, `dlm task fetch`): Range, always an attachment, symlink-safe, not for extension tokens
+- [x] P15.5 (#193) Docs and release — README, ARCHITECTURE security model, API.md, RELEASING.md, skills; v0.9.0
+- [ ] P15.6 (#194) Embed the real UI — pin the dlm-app web release in `packaging/web-version`, snapshot-build and check the binary serves it; v0.9.1
 
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.

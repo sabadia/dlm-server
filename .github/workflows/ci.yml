@@ -47,6 +47,14 @@ jobs:
           version: "~> v2"
           args: release --snapshot --clean --skip=publish
 
+  web-script:
+    name: web UI fetch script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: tools/fetch_web.sh against a local fake release
+        run: sh tools/fetch_web_test.sh
+
   generate:
     name: generate
     runs-on: ubuntu-latest

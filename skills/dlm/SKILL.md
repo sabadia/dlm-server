@@ -190,7 +190,14 @@ dlm task stop-seeding ID                    # a finished torrent stops seeding a
                                             # (409 task.not_seeding when it is not seeding)
 dlm task rm ID                              # keeps the files
 dlm task rm ID --files                      # also deletes them
+dlm task fetch ID --to ~/Downloads          # copy a finished file to this machine
+dlm task fetch ID --file 3 --to -           # file 3 of a folder task (torrent), to stdout
 ```
+
+`fetch` is for a daemon whose download directory you cannot reach. It works only for a
+completed task (409 `task.not_completed` otherwise), needs `--file` for a task that is a
+folder of files, saves under the daemon's name in the current directory or `--to`, and
+refuses to replace an existing file without `--force`.
 
 `pause`, `resume` and `rm` also select with `--all`, `--queue` and `--status`, and
 accept several IDs. They print one result per task and exit 1 if any failed, so

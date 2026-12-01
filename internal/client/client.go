@@ -38,6 +38,7 @@ type Client struct {
 	http      *http.Client
 	userAgent string
 	timeout   time.Duration
+	pin       string // TLS certificate fingerprint to trust; see WithTLSFingerprint
 }
 
 // Option configures a Client.
@@ -87,6 +88,13 @@ func New(baseURL, token string, opts ...Option) (*Client, error) {
 	}
 	for _, opt := range opts {
 		opt(c)
+	}
+	if c.pin != "" {
+		hc, err := pinnedHTTPClient(c.pin)
+		if err != nil {
+			return nil, err
+		}
+		c.http = hc
 	}
 	return c, nil
 }

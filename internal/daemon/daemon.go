@@ -304,8 +304,13 @@ func Run(ctx context.Context, cfg *config.Config, version string, stderr io.Writ
 		return fmt.Errorf("daemon: %w", err)
 	}
 	pairings := auth.NewPairings(tokens, func(e auth.PairingEvent) { publishPairing(bus, e) })
+	sessions := auth.NewSessions(store.Sessions())
+	if err := sessions.Load(ctx); err != nil {
+		bus.Close()
+		return fmt.Errorf("daemon: %w", err)
+	}
 	srv, err := BuildServer(cfg, api.Deps{
-		Logger: log, Version: version, Token: token, TokenFile: cfg.TokenFile(), Tokens: tokens, Pairings: pairings, Bus: bus,
+		Logger: log, Version: version, Token: token, TokenFile: cfg.TokenFile(), Tokens: tokens, Pairings: pairings, Sessions: sessions, Bus: bus,
 		Settings: services.Settings, Queues: services.Queues, Tasks: services.Tasks,
 		Cookies:     service.NewCookieService(jar).WithBus(bus),
 		Capture:     service.NewCaptureService(services.Tasks, jar, services.Refresh),

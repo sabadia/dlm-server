@@ -37,6 +37,10 @@ edge. [CONVENTIONS.md](CONVENTIONS.md) has the rules; [PLAN.md](PLAN.md) the pla
   starts the long-running components in an `errgroup`, and shuts them down in order.
 - **`platform`** is the only place with OS-specific code (build tags). All builds are
   `CGO_ENABLED=0`.
+- **`webui`** serves the browser UI (a Flutter web build) from the binary or from
+  `server.web_dir`; **`webauth`** hashes and checks the web password (argon2id). `auth`
+  holds the tokens and the browser sessions. The web UI is a client of the same `/v1`
+  API as the desktop app: it has no routes of its own.
 
 ## Life of a download
 
@@ -114,15 +118,50 @@ mode (`--home`).
 ## Security model
 
 - The daemon binds to loopback by default; a non-loopback bind needs TLS.
-- Every `/v1` and `/mcp` request needs the bearer token (constant-time compare);
-  `GET /v1/health` is public. Cross-origin browser calls only work for configured
-  origins, and the server refuses cross-site form posts.
+- Every `/v1` and `/mcp` request needs the bearer token (constant-time compare) **or a
+  browser session cookie**; `GET /v1/health` and the sign-in operations are public.
+  Cross-origin browser calls only work for configured origins, and the server refuses
+  cross-site form posts.
 - There is no endpoint that fetches arbitrary URLs for the caller, and no secret is
   returned by any response.
 - Plugins run in a goja sandbox with no file system, process or network access except
   the hosts their manifest lists, under a time limit per call. Post-action commands
   are executed directly (never through a shell). MCP clients cannot change settings
   that run programs or redirect traffic.
+
+### The web UI
+
+The UI is static code with no data in it; all data comes from `/v1`, which has its own
+authentication. What is protected, and how:
+
+- **Two ways in, kept apart.** A bearer token (CLI, desktop app, extension, scripts)
+  works on a remote daemon with or without a web password: the password never gates the
+  API. A browser signs in with a username and password and gets a session cookie.
+- **Who sees the UI.** On the machine the daemon runs on, while no password is set, a
+  browser opens straight in (an empty `POST /v1/auth/login` makes a session). From any
+  other machine the UI is withheld, and the sign-in refused, until a password is set.
+  "This machine" is decided strictly (`TrulyLocal`): a loopback connection, a loopback
+  `Host` header (so a DNS-rebinding page cannot pass) and no `Forwarded`,
+  `X-Forwarded-*` or `X-Real-IP` header (so a reverse proxy that sends them cannot make a
+  remote visitor look local). A proxy on this machine that sends no such header still
+  looks local, so set a password before putting a proxy in front.
+- **Password.** Stored as an argon2id hash in `config.yaml` (mode 0600) under
+  `server.web_auth`; never returned (`***`) and never written through `PATCH /v1/config`.
+  A new password takes effect at once and ends the other sessions. Removing it needs an
+  API token, not a browser session.
+- **Sessions.** The cookie `dlm_session` is `HttpOnly` and `SameSite=Strict` (`Secure`
+  when the daemon serves TLS). Only the SHA-256 of its secret is stored. A session ends
+  after 7 days without use, and at the latest 30 days after sign-in; at most 50 exist.
+  Cookie requests from another site are refused by the cross-origin check.
+- **Guessing.** After five wrong sign-ins from one address, each further wrong attempt
+  doubles the wait (up to 15 minutes; `429` with `Retry-After`). A wrong username costs as
+  much time as a wrong password.
+- **Downloaded files.** `GET /v1/tasks/{id}/content` always answers an attachment of type
+  `application/octet-stream` with `nosniff` and `Content-Security-Policy: sandbox`:
+  the UI and the API share one origin, so a downloaded page must never be shown. The path
+  is resolved through symlinks and must stay inside the task's own location.
+- **Headers on the UI.** A strict `Content-Security-Policy` (own origin only, WebAssembly
+  allowed), `X-Frame-Options: DENY`, `Referrer-Policy: same-origin`.
 
 ## Extension points
 

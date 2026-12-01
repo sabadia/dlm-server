@@ -112,8 +112,11 @@ dlm tls init --host nas.local --host 192.168.1.10 --apply   # prints the fingerp
 dlm config set server.allow_remote true
 dlm config set server.address 0.0.0.0:17171
 dlm system restart
-dlm --server https://nas.local:17171 --token "$TOKEN" health
+dlm --server https://nas.local:17171 --tls-fingerprint sha256:… --token "$TOKEN" health
 ```
+
+A self-signed certificate is trusted by its fingerprint (`--tls-fingerprint`, printed by
+`dlm tls init`); a local daemon's is found by the CLI itself.
 
 Opening a downloader to the network is a real exposure: confirm with the user and
 use a named token. To let remote clients pick folders, set `server.fs_roots`; then
@@ -122,6 +125,28 @@ roots they answer `fs.disabled`.
 
 Browser pages may call the API only from origins in `server.allowed_origins`, with no
 wildcard.
+
+## Web UI
+
+The daemon serves a web UI at its address, `dlm web url` prints it. On this machine it
+opens with no password. Other machines get it only after a web username and password are
+set; until then they see a page saying so. The password gates the UI and never the
+API: a bearer token works on a remote daemon whether or not a password is set.
+
+```sh
+dlm web password set --user admin     # asks twice, hidden; or --password-stdin
+dlm web status                        # passwordSet, loginRequired, autoLogin, webEnabled
+dlm web sessions list                 # browsers signed in
+dlm web sessions revoke ID
+dlm web password clear                # needs a token; ends every browser session
+```
+
+With the daemon running a new password applies at once and ends other browser sessions;
+with it stopped the config file is written and read at the next start. After five wrong
+sign-ins from one address the next attempts wait longer (`429`, `Retry-After`). To use it
+from other machines also set up TLS and `server.allow_remote` as above. A reverse proxy
+on this machine makes requests look local to the daemon, so it must not forward to a
+daemon that has no password: set one first.
 
 ## Getting told when things happen
 

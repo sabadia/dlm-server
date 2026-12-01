@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a23091-b9d6-7e94-83e6-d48b67db5af3
+status: draft
+created_at: '2026-12-01T07:46:26Z'
+updated_at: '2026-12-01T07:46:26Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: W1.5 docs for the web UI and sign-in; CLI trusts a local daemon's self-signed certificate by the fingerprint in runtime.json (and --tls-fingerprint) so dlm web commands work on a TLS daemon; web_auth keys are live so setting a password does not ask for a restart
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: TestPinnedClientTrustsOnlyThatCertificate
+  exit_code: null
+links:
+- path: internal/client/pin.go
+  start_line: null
+  end_line: null
+- path: internal/cli/root.go
+  start_line: null
+  end_line: null
+- path: internal/config/describe.go
+  start_line: null
+  end_line: null
+- path: docs/ARCHITECTURE.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

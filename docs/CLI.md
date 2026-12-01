@@ -102,6 +102,7 @@ Every REST API operation has a command; `dlm --help` and `dlm COMMAND --help` pr
 | [`dlm task cleanup`](#dlm-task-cleanup) | Remove old completed downloads |
 | [`dlm task expand`](#dlm-task-expand) | Show the URLs a pattern with ranges stands for |
 | [`dlm task export`](#dlm-task-export) | Write tasks as a list (JSON, URL list or aria2 input file) |
+| [`dlm task fetch`](#dlm-task-fetch) | Copy a finished file from the daemon to this machine |
 | [`dlm task files`](#dlm-task-files) | List a task's files or choose which are downloaded |
 | [`dlm task get`](#dlm-task-get) | Show a task |
 | [`dlm task import`](#dlm-task-import) | Add the downloads of a list (JSON, URL list or aria2 input file) |
@@ -134,6 +135,17 @@ Every REST API operation has a command; `dlm --help` and `dlm COMMAND --help` pr
 | [`dlm token show`](#dlm-token-show) | Show the API token file (and, with --reveal, the token) |
 | [`dlm version`](#dlm-version) | Print the CLI and daemon versions |
 | [`dlm watch`](#dlm-watch) | Stream live events from the daemon |
+| [`dlm web`](#dlm-web) | The web UI: where it is, and who may sign in |
+| [`dlm web login`](#dlm-web-login) | Check a web username and password |
+| [`dlm web logout`](#dlm-web-logout) | End the browser session of this request (there is none from the CLI) |
+| [`dlm web password`](#dlm-web-password) | Set or remove the web username and password |
+| [`dlm web password clear`](#dlm-web-password-clear) | Remove the web username and password |
+| [`dlm web password set`](#dlm-web-password-set) | Set the web username and password |
+| [`dlm web sessions`](#dlm-web-sessions) | The browsers signed in to the web UI |
+| [`dlm web sessions list`](#dlm-web-sessions-list) | List the signed-in browser sessions |
+| [`dlm web sessions revoke`](#dlm-web-sessions-revoke) | Sign a browser session out |
+| [`dlm web status`](#dlm-web-status) | Show how a browser gets into the web UI |
+| [`dlm web url`](#dlm-web-url) | Print the address of the web UI |
 | [`dlm webhook`](#dlm-webhook) | Manage the webhooks that receive events |
 | [`dlm webhook add`](#dlm-webhook-add) | Create a webhook |
 | [`dlm webhook deliveries`](#dlm-webhook-deliveries) | Show a webhook's recent deliveries |
@@ -156,23 +168,24 @@ Run `dlm serve` to start the daemon; every other command talks to it over its RE
 ### Options
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-  -h, --help                help for dlm
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+  -h, --help                           help for dlm
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -205,6 +218,7 @@ Run `dlm serve` to start the daemon; every other command talks to it over its RE
 * [dlm token](#dlm-token)	 - Manage the API token
 * [dlm version](#dlm-version)	 - Print the CLI and daemon versions
 * [dlm watch](#dlm-watch)	 - Stream live events from the daemon
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
 * [dlm webhook](#dlm-webhook)	 - Manage the webhooks that receive events
 
 
@@ -221,22 +235,23 @@ Who you are to the daemon, and API tokens
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -262,22 +277,23 @@ dlm auth whoami [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -306,22 +322,23 @@ dlm browser [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -359,22 +376,23 @@ dlm browser download RESULT_ID INDEX [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -403,22 +421,23 @@ dlm browser profiles [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -445,22 +464,23 @@ dlm browser profiles list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -485,22 +505,23 @@ dlm browser profiles rm GROUP [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -537,22 +558,23 @@ dlm browser resolve URL [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -577,22 +599,23 @@ dlm browser status [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -649,22 +672,23 @@ dlm capture [URL] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -693,22 +717,23 @@ dlm category [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -748,22 +773,23 @@ dlm category add NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -788,22 +814,23 @@ dlm category get ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -828,22 +855,23 @@ dlm category list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -876,22 +904,23 @@ dlm category match [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -916,22 +945,23 @@ dlm category rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -965,22 +995,23 @@ dlm category set ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1005,22 +1036,23 @@ The boot configuration (listen address, logging, engines, ...) is read when the 
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1055,22 +1087,23 @@ dlm config get [KEY] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1108,22 +1141,23 @@ dlm config set KEY [VALUE] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1154,22 +1188,23 @@ dlm cookies [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1204,22 +1239,23 @@ dlm cookies clear --domain DOMAIN [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1254,22 +1290,23 @@ dlm cookies export [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1301,22 +1338,23 @@ dlm cookies import FILE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1343,22 +1381,23 @@ dlm cookies list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1383,22 +1422,23 @@ dlm cookies rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1427,22 +1467,23 @@ dlm credential [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1483,22 +1524,23 @@ dlm credential add HOST [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1523,22 +1565,23 @@ dlm credential get ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1563,22 +1606,23 @@ dlm credential list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1603,22 +1647,23 @@ dlm credential rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1648,22 +1693,23 @@ dlm credential set ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1684,22 +1730,23 @@ Browse the daemon's machine (limited to server.fs_roots)
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1730,22 +1777,23 @@ dlm fs browse [PATH] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1770,22 +1818,23 @@ dlm fs free PATH [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1816,22 +1865,23 @@ dlm health [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1860,22 +1910,23 @@ dlm limits [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1915,22 +1966,23 @@ dlm limits override [SPEED] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -1973,22 +2025,23 @@ dlm logs [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2019,22 +2072,23 @@ dlm native-host [ORIGIN] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2078,22 +2132,23 @@ dlm native-host install [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2122,22 +2177,23 @@ dlm native-host status [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2167,22 +2223,23 @@ dlm native-host uninstall [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2220,22 +2277,23 @@ dlm openapi [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2260,22 +2318,23 @@ A browser extension asks to be paired and waits for you to allow it. The request
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2305,22 +2364,23 @@ dlm pairing approve ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2345,22 +2405,23 @@ dlm pairing deny ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2385,22 +2446,23 @@ dlm pairing list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2425,22 +2487,23 @@ dlm pairing show ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2469,22 +2532,23 @@ dlm pairing start [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2513,22 +2577,23 @@ dlm plugin [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2560,22 +2625,23 @@ dlm plugin disable NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2600,22 +2666,23 @@ dlm plugin enable NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2640,22 +2707,23 @@ dlm plugin get NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2694,22 +2762,23 @@ dlm plugin install SOURCE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2734,22 +2803,23 @@ dlm plugin list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2781,22 +2851,23 @@ dlm plugin logs NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2821,22 +2892,23 @@ dlm plugin rm NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2861,22 +2933,23 @@ dlm queue [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2921,22 +2994,23 @@ dlm queue add NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -2961,22 +3035,23 @@ dlm queue get ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3001,22 +3076,23 @@ dlm queue list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3041,22 +3117,23 @@ dlm queue reorder ID POSITION [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3086,22 +3163,23 @@ dlm queue replace-settings ID -f FILE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3131,22 +3209,23 @@ dlm queue rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3186,22 +3265,23 @@ dlm queue set ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3226,22 +3306,23 @@ dlm queue settings ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3266,22 +3347,23 @@ dlm queue start ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3306,22 +3388,23 @@ dlm queue stop ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3352,22 +3435,23 @@ dlm resolve URL [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3396,22 +3480,23 @@ dlm resolve-many URL... [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3444,22 +3529,23 @@ dlm serve [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3484,22 +3570,23 @@ Install or remove a login item for the current user that runs `dlm serve`: a lau
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3531,22 +3618,23 @@ dlm service install [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3571,22 +3659,23 @@ dlm service status [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3615,22 +3704,23 @@ dlm service uninstall [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3659,22 +3749,23 @@ dlm settings [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3705,22 +3796,23 @@ dlm settings defaults [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3745,22 +3837,23 @@ dlm settings get [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3790,22 +3883,23 @@ dlm settings replace -f FILE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3830,22 +3924,23 @@ dlm settings schema [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3880,22 +3975,23 @@ dlm settings set PATH=VALUE... [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3930,22 +4026,23 @@ dlm settings unset PATH... [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -3974,22 +4071,23 @@ dlm stats [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4030,22 +4128,23 @@ dlm stats timeline [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4070,22 +4169,23 @@ dlm system [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4117,22 +4217,23 @@ dlm system info [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4161,22 +4262,23 @@ dlm system restart [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4205,22 +4307,23 @@ dlm system stop [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4245,22 +4348,23 @@ dlm task [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4271,6 +4375,7 @@ dlm task [flags]
 * [dlm task cleanup](#dlm-task-cleanup)	 - Remove old completed downloads
 * [dlm task expand](#dlm-task-expand)	 - Show the URLs a pattern with ranges stands for
 * [dlm task export](#dlm-task-export)	 - Write tasks as a list (JSON, URL list or aria2 input file)
+* [dlm task fetch](#dlm-task-fetch)	 - Copy a finished file from the daemon to this machine
 * [dlm task files](#dlm-task-files)	 - List a task's files or choose which are downloaded
 * [dlm task get](#dlm-task-get)	 - Show a task
 * [dlm task import](#dlm-task-import)	 - Add the downloads of a list (JSON, URL list or aria2 input file)
@@ -4351,22 +4456,23 @@ dlm task add URL... [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4395,22 +4501,23 @@ dlm task await-link ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4451,22 +4558,23 @@ dlm task cleanup [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4502,22 +4610,23 @@ dlm task expand PATTERN [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4558,22 +4667,79 @@ dlm task export [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm task](#dlm-task)	 - Manage download tasks
+
+
+## dlm task fetch
+
+Copy a finished file from the daemon to this machine
+
+### Synopsis
+
+Download a file of a completed task over the API, for a daemon on another machine whose download directory you cannot reach. A task that is a folder of files (a torrent) needs --file with the index shown by `dlm task files`. The file is saved under the name the daemon gives it, in the current directory unless --to names a file or an existing directory; --to - writes it to stdout. An existing file is not replaced without --force. The file is written to NAME.part first and renamed when complete, so an interrupted fetch leaves no half-file under its real name.
+
+```
+dlm task fetch ID [flags]
+```
+
+### Examples
+
+```
+  dlm task fetch 01HZX…
+  dlm task fetch 01HZX… --file 3 --to ~/Downloads
+  dlm task fetch 01HZX… --to - | tar -x
+```
+
+### Options
+
+```
+      --file int    index of the file, for a task that is a folder of files (default -1)
+      --force       replace an existing file
+  -h, --help        help for fetch
+      --to string   a file name, a directory to save into, or - for stdout (default: the current directory)
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4610,22 +4776,23 @@ dlm task files ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4650,22 +4817,23 @@ dlm task get ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4708,22 +4876,23 @@ dlm task import FILE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4772,22 +4941,23 @@ dlm task list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4812,22 +4982,23 @@ dlm task move ID QUEUE [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4860,22 +5031,23 @@ dlm task move-tasks [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4907,22 +5079,23 @@ dlm task pause [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4951,22 +5124,23 @@ dlm task refresh ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -4991,22 +5165,23 @@ dlm task refresh-history ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5038,22 +5213,23 @@ dlm task refresh-tasks [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5078,22 +5254,23 @@ dlm task reorder ID POSITION [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5118,22 +5295,23 @@ dlm task restart ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5165,22 +5343,23 @@ dlm task restart-tasks [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5212,22 +5391,23 @@ dlm task resume [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5262,22 +5442,23 @@ dlm task rm [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5306,22 +5487,23 @@ dlm task segments ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5364,22 +5546,23 @@ dlm task set ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5419,22 +5602,23 @@ dlm task set-url ID URL [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5463,22 +5647,23 @@ dlm task settings ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5503,22 +5688,23 @@ dlm task stop-seeding ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5547,22 +5733,23 @@ dlm task torrent ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5599,22 +5786,23 @@ dlm task update-tasks [ID...] [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5635,22 +5823,23 @@ Set up TLS for a daemon other machines connect to
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5692,22 +5881,23 @@ dlm tls init [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5732,22 +5922,23 @@ dlm token [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5788,22 +5979,23 @@ dlm token add NAME [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5828,22 +6020,23 @@ dlm token list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5868,22 +6061,23 @@ dlm token rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5912,22 +6106,23 @@ dlm token rotate [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -5957,22 +6152,23 @@ dlm token show [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6001,22 +6197,23 @@ dlm version [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6058,27 +6255,532 @@ dlm watch [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
 
 * [dlm](#dlm)	 - dlm download manager: daemon and command-line client
+
+
+## dlm web
+
+The web UI: where it is, and who may sign in
+
+### Synopsis
+
+The daemon serves a web UI at its address (http://127.0.0.1:17171/ by default). On this machine it opens without a password. Other machines get the UI only once a web username and password are set (`dlm web password set`), and the daemon listens beyond this machine (`dlm tls init --apply`, then server.allow_remote and server.address, see `dlm config`). The API itself keeps accepting bearer tokens either way.
+
+```
+dlm web [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for web
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm](#dlm)	 - dlm download manager: daemon and command-line client
+* [dlm web login](#dlm-web-login)	 - Check a web username and password
+* [dlm web logout](#dlm-web-logout)	 - End the browser session of this request (there is none from the CLI)
+* [dlm web password](#dlm-web-password)	 - Set or remove the web username and password
+* [dlm web sessions](#dlm-web-sessions)	 - The browsers signed in to the web UI
+* [dlm web status](#dlm-web-status)	 - Show how a browser gets into the web UI
+* [dlm web url](#dlm-web-url)	 - Print the address of the web UI
+
+
+## dlm web login
+
+Check a web username and password
+
+### Synopsis
+
+Check the web username and password against the daemon, as the browser's sign-in does. The session it starts lives in a cookie this command does not keep, so this only tells you whether the credentials work (and how long a session lasts). With no password set it works only on this machine.
+
+```
+dlm web login [flags]
+```
+
+### Examples
+
+```
+  echo 'my password' | dlm web login --user admin --password-stdin
+```
+
+### Options
+
+```
+  -h, --help              help for login
+      --password string   password (visible in the process list: prefer --password-stdin)
+      --password-stdin    read the password from the first line of stdin
+      --user string       the web username
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
+
+
+## dlm web logout
+
+End the browser session of this request (there is none from the CLI)
+
+### Synopsis
+
+Ends the browser session a request carries and clears its cookie. The CLI has no browser session, so this changes nothing; it exists for scripts that drive the web sign-in. To end sessions use `dlm web sessions revoke`.
+
+```
+dlm web logout [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for logout
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
+
+
+## dlm web password
+
+Set or remove the web username and password
+
+```
+dlm web password [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for password
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
+* [dlm web password clear](#dlm-web-password-clear)	 - Remove the web username and password
+* [dlm web password set](#dlm-web-password-set)	 - Set the web username and password
+
+
+## dlm web password clear
+
+Remove the web username and password
+
+### Synopsis
+
+Remove the web username and password. Bearer tokens keep working. Afterwards only this machine can use the web UI, without a password. With the daemon running it also ends every browser session.
+
+```
+dlm web password clear [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for clear
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web password](#dlm-web-password)	 - Set or remove the web username and password
+
+
+## dlm web password set
+
+Set the web username and password
+
+### Synopsis
+
+Set the username and password a browser signs in to the web UI with. They are needed before other machines can use the web UI. With the daemon running the change applies at once and ends other browser sessions; with it stopped the config file is written and the daemon reads it when it starts. The password is stored as an argon2id hash. Without --password-stdin or --password you are asked for it (hidden).
+
+```
+dlm web password set [flags]
+```
+
+### Examples
+
+```
+  dlm web password set --user admin
+  echo 'a long password' | dlm web password set --user admin --password-stdin
+```
+
+### Options
+
+```
+  -h, --help              help for set
+      --password string   password (visible in the process list: prefer --password-stdin)
+      --password-stdin    read the password from the first line of stdin
+      --user string       the web username (default admin)
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web password](#dlm-web-password)	 - Set or remove the web username and password
+
+
+## dlm web sessions
+
+The browsers signed in to the web UI
+
+```
+dlm web sessions [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for sessions
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
+* [dlm web sessions list](#dlm-web-sessions-list)	 - List the signed-in browser sessions
+* [dlm web sessions revoke](#dlm-web-sessions-revoke)	 - Sign a browser session out
+
+
+## dlm web sessions list
+
+List the signed-in browser sessions
+
+```
+dlm web sessions list [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for list
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web sessions](#dlm-web-sessions)	 - The browsers signed in to the web UI
+
+
+## dlm web sessions revoke
+
+Sign a browser session out
+
+```
+dlm web sessions revoke ID [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for revoke
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web sessions](#dlm-web-sessions)	 - The browsers signed in to the web UI
+
+
+## dlm web status
+
+Show how a browser gets into the web UI
+
+```
+dlm web status [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for status
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
+
+
+## dlm web url
+
+Print the address of the web UI
+
+### Synopsis
+
+Print the address the web UI is served at: the running daemon's, or the one the configuration would listen on.
+
+```
+dlm web url [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for url
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm web](#dlm-web)	 - The web UI: where it is, and who may sign in
 
 
 ## dlm webhook
@@ -6102,22 +6804,23 @@ dlm webhook [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6158,22 +6861,23 @@ dlm webhook add URL [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6202,22 +6906,23 @@ dlm webhook deliveries ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6242,22 +6947,23 @@ dlm webhook get ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6282,22 +6988,23 @@ dlm webhook list [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6322,22 +7029,23 @@ dlm webhook rm ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6370,22 +7078,23 @@ dlm webhook set ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO
@@ -6410,22 +7119,23 @@ dlm webhook test ID [flags]
 ### Options inherited from parent commands
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ### SEE ALSO

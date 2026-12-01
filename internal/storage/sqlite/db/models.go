@@ -143,6 +143,17 @@ type TransferBucket struct {
 	Up      int64
 }
 
+type WebSession struct {
+	ID         string
+	Hash       string
+	Username   string
+	CreatedAt  int64
+	LastSeenAt int64
+	ExpiresAt  int64
+	UserAgent  string
+	RemoteAddr string
+}
+
 type Webhook struct {
 	ID        string
 	Url       string

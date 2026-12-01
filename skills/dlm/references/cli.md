@@ -7,22 +7,23 @@ Every command and its own flags. These global flags work on all of them:
 #### Options
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ## Contents
@@ -55,6 +56,7 @@ Every command and its own flags. These global flags work on all of them:
 - [dlm token](#dlm-token)
 - [dlm version](#dlm-version)
 - [dlm watch](#dlm-watch)
+- [dlm web](#dlm-web)
 - [dlm webhook](#dlm-webhook)
 
 ## dlm auth
@@ -1480,6 +1482,34 @@ dlm task export [flags]
       --status strings   only tasks in this status (repeatable or comma-separated)
 ```
 
+### dlm task fetch
+
+Copy a finished file from the daemon to this machine
+
+#### Synopsis
+
+Download a file of a completed task over the API, for a daemon on another machine whose download directory you cannot reach. A task that is a folder of files (a torrent) needs --file with the index shown by `dlm task files`. The file is saved under the name the daemon gives it, in the current directory unless --to names a file or an existing directory; --to - writes it to stdout. An existing file is not replaced without --force. The file is written to NAME.part first and renamed when complete, so an interrupted fetch leaves no half-file under its real name.
+
+```
+dlm task fetch ID [flags]
+```
+
+#### Examples
+
+```
+  dlm task fetch 01HZX…
+  dlm task fetch 01HZX… --file 3 --to ~/Downloads
+  dlm task fetch 01HZX… --to - | tar -x
+```
+
+#### Options
+
+```
+      --file int    index of the file, for a task that is a folder of files (default -1)
+      --force       replace an existing file
+      --to string   a file name, a directory to save into, or - for stdout (default: the current directory)
+```
+
 ### dlm task files
 
 List a task's files or choose which are downloaded
@@ -2032,6 +2062,148 @@ dlm watch [flags]
       --queue string   only show events of this queue ID
       --task string    only show events of this task ID
       --type strings   only show events of this type (repeatable or comma-separated), e.g. task.progress
+```
+
+
+## dlm web
+
+The web UI: where it is, and who may sign in
+
+#### Synopsis
+
+The daemon serves a web UI at its address (http://127.0.0.1:17171/ by default). On this machine it opens without a password. Other machines get the UI only once a web username and password are set (`dlm web password set`), and the daemon listens beyond this machine (`dlm tls init --apply`, then server.allow_remote and server.address, see `dlm config`). The API itself keeps accepting bearer tokens either way.
+
+```
+dlm web [flags]
+```
+
+### dlm web login
+
+Check a web username and password
+
+#### Synopsis
+
+Check the web username and password against the daemon, as the browser's sign-in does. The session it starts lives in a cookie this command does not keep, so this only tells you whether the credentials work (and how long a session lasts). With no password set it works only on this machine.
+
+```
+dlm web login [flags]
+```
+
+#### Examples
+
+```
+  echo 'my password' | dlm web login --user admin --password-stdin
+```
+
+#### Options
+
+```
+      --password string   password (visible in the process list: prefer --password-stdin)
+      --password-stdin    read the password from the first line of stdin
+      --user string       the web username
+```
+
+### dlm web logout
+
+End the browser session of this request (there is none from the CLI)
+
+#### Synopsis
+
+Ends the browser session a request carries and clears its cookie. The CLI has no browser session, so this changes nothing; it exists for scripts that drive the web sign-in. To end sessions use `dlm web sessions revoke`.
+
+```
+dlm web logout [flags]
+```
+
+### dlm web password
+
+Set or remove the web username and password
+
+```
+dlm web password [flags]
+```
+
+### dlm web password clear
+
+Remove the web username and password
+
+#### Synopsis
+
+Remove the web username and password. Bearer tokens keep working. Afterwards only this machine can use the web UI, without a password. With the daemon running it also ends every browser session.
+
+```
+dlm web password clear [flags]
+```
+
+### dlm web password set
+
+Set the web username and password
+
+#### Synopsis
+
+Set the username and password a browser signs in to the web UI with. They are needed before other machines can use the web UI. With the daemon running the change applies at once and ends other browser sessions; with it stopped the config file is written and the daemon reads it when it starts. The password is stored as an argon2id hash. Without --password-stdin or --password you are asked for it (hidden).
+
+```
+dlm web password set [flags]
+```
+
+#### Examples
+
+```
+  dlm web password set --user admin
+  echo 'a long password' | dlm web password set --user admin --password-stdin
+```
+
+#### Options
+
+```
+      --password string   password (visible in the process list: prefer --password-stdin)
+      --password-stdin    read the password from the first line of stdin
+      --user string       the web username (default admin)
+```
+
+### dlm web sessions
+
+The browsers signed in to the web UI
+
+```
+dlm web sessions [flags]
+```
+
+### dlm web sessions list
+
+List the signed-in browser sessions
+
+```
+dlm web sessions list [flags]
+```
+
+### dlm web sessions revoke
+
+Sign a browser session out
+
+```
+dlm web sessions revoke ID [flags]
+```
+
+### dlm web status
+
+Show how a browser gets into the web UI
+
+```
+dlm web status [flags]
+```
+
+### dlm web url
+
+Print the address of the web UI
+
+#### Synopsis
+
+Print the address the web UI is served at: the running daemon's, or the one the configuration would listen on.
+
+```
+dlm web url [flags]
 ```
 
 

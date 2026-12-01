@@ -41,14 +41,36 @@ const (
 	TypeList     ValueType = "list"
 )
 
-// secretKeys lists the keys whose values must never be shown. None of the
-// boot configuration is secret today (TLS keys are file paths); a key that
-// holds a secret goes here and is redacted by Describe.
-var secretKeys = map[string]bool{}
+// secretKeys lists the keys whose values must never be shown (TLS keys are
+// file paths, so only the web password hash is one); a key that holds a
+// secret goes here and is redacted by Describe.
+var secretKeys = map[string]bool{keyWebPasswordHash: true}
+
+// Keys of the browser sign-in. They are written only by SetWebAuth and
+// ClearWebAuth, together, so a username never stands without a hash.
+const (
+	keyWebUsername     = "server.web_auth.username"
+	keyWebPasswordHash = "server.web_auth.password_hash" //nolint:gosec // a config key name, not a credential
+)
 
 // readOnlyKeys cannot be changed through Patch: moving the configuration
-// directory would hide the file that was just written.
-var readOnlyKeys = map[string]bool{"home": true, "paths.config_dir": true}
+// directory would hide the file that was just written, and the web sign-in
+// is set only through the password operations (which check the password).
+var readOnlyKeys = map[string]bool{
+	"home": true, "paths.config_dir": true,
+	keyWebUsername: true, keyWebPasswordHash: true,
+}
+
+// liveKeys are applied by the running daemon at once, when the password
+// operations write them, so they never wait for a restart: Describe shows the
+// file's value as the current one and does not ask for a restart.
+var liveKeys = map[string]bool{keyWebUsername: true, keyWebPasswordHash: true}
+
+// readOnlyHints say what to do instead for a read-only key that has another way.
+var readOnlyHints = map[string]string{ //nolint:gosec // config key names, not credentials
+	keyWebUsername:     "use `dlm web password set`",
+	keyWebPasswordHash: "use `dlm web password set`",
+}
 
 // Entry describes one key of the boot configuration.
 type Entry struct {
@@ -246,11 +268,15 @@ func (c *Config) Describe() (*View, error) {
 		}
 		e := Entry{
 			Key: key, Type: types[key], Value: running[key], Default: defaults[key], Source: src,
-			RestartRequired: true, ReadOnly: readOnlyKeys[key], Secret: secretKeys[key],
+			RestartRequired: !liveKeys[key], ReadOnly: readOnlyKeys[key], Secret: secretKeys[key],
 		}
 		if pending != nil && (src == SourceDefault || src == SourceFile) && !equalValues(pending[key], running[key]) {
-			e.Pending = pending[key]
-			v.RestartPending = true
+			if liveKeys[key] {
+				e.Value = pending[key] // already in force: written by the password operations
+			} else {
+				e.Pending = pending[key]
+				v.RestartPending = true
+			}
 		}
 		if e.Secret {
 			e.Value, e.Default, e.Pending = redacted(e.Value), redacted(e.Default), redacted(e.Pending)
@@ -292,6 +318,26 @@ func (e *PatchError) Error() string { return e.Message }
 // start. Keys that an environment variable or a flag overrides are written
 // all the same.
 func (c *Config) Patch(changes map[string]any) error {
+	return c.patch(changes, false)
+}
+
+// SetWebAuth stores the browser sign-in: the username and the argon2id hash of
+// the password (see webauth.Hash). The result must validate as a whole.
+// Applies at the next start, like every boot setting.
+func (c *Config) SetWebAuth(username, passwordHash string) error {
+	return c.patch(map[string]any{keyWebUsername: username, keyWebPasswordHash: passwordHash}, true)
+}
+
+// ClearWebAuth removes the browser sign-in. It is always allowed: the bearer
+// token still works for the API, and a remote browser simply loses the web UI
+// until a password is set again.
+func (c *Config) ClearWebAuth() error {
+	return c.patch(map[string]any{keyWebUsername: nil, keyWebPasswordHash: nil}, true)
+}
+
+// patch is Patch; trusted also allows the keys only the password operations
+// may write.
+func (c *Config) patch(changes map[string]any, trusted bool) error {
 	path := c.configFile
 	if path == "" {
 		return &PatchError{Code: "config.invalid", Message: "config: there is no config file to write"}
@@ -314,8 +360,12 @@ func (c *Config) Patch(changes map[string]any) error {
 		switch {
 		case !known:
 			return &PatchError{Key: key, Code: "config.unknown_key", Message: fmt.Sprintf("config: unknown key %q", key)}
-		case readOnlyKeys[key]:
-			return &PatchError{Key: key, Code: "config.read_only", Message: fmt.Sprintf("config: %q cannot be changed here", key)}
+		case readOnlyKeys[key] && !trusted:
+			msg := fmt.Sprintf("config: %q cannot be changed here", key)
+			if hint := readOnlyHints[key]; hint != "" {
+				msg += "; " + hint
+			}
+			return &PatchError{Key: key, Code: "config.read_only", Message: msg}
 		}
 		if changes[key] == nil {
 			fileK.Delete(key)

@@ -62,6 +62,8 @@ type app struct {
 	outputFlag string
 	serverURL  string
 	token      string
+	// tlsFingerprint is --tls-fingerprint: the certificate to trust.
+	tlsFingerprint string
 
 	format output.Format
 	// started is set once argument and flag validation passed and a command
@@ -125,6 +127,7 @@ func newApp(version string, opts ...Option) *app {
 	pf.StringVarP(&a.outputFlag, "output", "o", string(output.FormatTable), "output format: "+strings.Join(output.Formats(), ", "))
 	pf.StringVar(&a.serverURL, "server", "", "API base URL (default: derived from --address)")
 	pf.StringVar(&a.token, "token", "", "API bearer token (default: read from the daemon's token file)")
+	pf.StringVar(&a.tlsFingerprint, "tls-fingerprint", "", "trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see `dlm tls init`), for a self-signed one; a local daemon's is found by itself")
 	_ = root.RegisterFlagCompletionFunc("output", func(*cobra.Command, []string, string) ([]string, cobra.ShellCompDirective) {
 		return output.Formats(), cobra.ShellCompDirectiveNoFileComp
 	}) // only fails if the flag does not exist
@@ -149,6 +152,7 @@ func newApp(version string, opts ...Option) *app {
 		a.newConfigCommand(),
 		a.newTLSCommand(),
 		a.newAuthCommand(),
+		a.newWebCommand(),
 		a.newPairingCommand(),
 		a.newServiceCommand(),
 		a.newLogsCommand(),
@@ -215,19 +219,30 @@ func (a *app) loadConfig(cmd *cobra.Command) (*config.Config, error) {
 // when none runs or the address was chosen explicitly with --address or
 // DLM_SERVER_ADDRESS.
 func (a *app) runningDaemonURL(cmd *cobra.Command, cfg *config.Config) string {
-	if cmd.Flags().Changed("address") {
+	info, ok := a.runningDaemon(cmd, cfg)
+	if !ok {
 		return ""
+	}
+	return info.URL
+}
+
+// runningDaemon is runningDaemonURL with everything the daemon published: the
+// address and, when it serves TLS, the fingerprint of its certificate, which
+// the CLI trusts for a daemon found this way (it is this machine's own file).
+func (a *app) runningDaemon(cmd *cobra.Command, cfg *config.Config) (instance.Info, bool) {
+	if cmd.Flags().Changed("address") {
+		return instance.Info{}, false
 	}
 	for _, kv := range a.environ() {
 		if strings.HasPrefix(kv, config.EnvPrefix+"SERVER_ADDRESS=") {
-			return ""
+			return instance.Info{}, false
 		}
 	}
 	info, err := instance.Discover(cfg.Paths.ConfigDir)
 	if err != nil {
-		return ""
+		return instance.Info{}, false
 	}
-	return info.URL
+	return info, true
 }
 
 // newClient builds an API client. The base URL comes from --server or the
@@ -235,14 +250,20 @@ func (a *app) runningDaemonURL(cmd *cobra.Command, cfg *config.Config) string {
 // missing token file is not an error (public operations still work): the
 // client never creates the token, only `dlm serve` does.
 func (a *app) newClient(cmd *cobra.Command, timeout time.Duration) (*client.Client, error) {
-	baseURL, token := a.serverURL, a.token
+	baseURL, token, pin := a.serverURL, a.token, a.tlsFingerprint
 	if baseURL == "" || !cmd.Flags().Changed("token") {
 		cfg, err := a.loadConfig(cmd)
 		if err != nil {
 			return nil, err
 		}
 		if baseURL == "" {
-			if baseURL = a.runningDaemonURL(cmd, cfg); baseURL == "" {
+			if info, ok := a.runningDaemon(cmd, cfg); ok {
+				baseURL = info.URL
+				if pin == "" {
+					pin = info.TLSFingerprint
+				}
+			}
+			if baseURL == "" {
 				if baseURL, err = client.BaseURL(cfg); err != nil {
 					return nil, fmt.Errorf("cli: %w", err)
 				}
@@ -255,10 +276,11 @@ func (a *app) newClient(cmd *cobra.Command, timeout time.Duration) (*client.Clie
 			}
 		}
 	}
-	c, err := client.New(baseURL, token,
-		client.WithUserAgent("dlm-cli/"+a.version),
-		client.WithTimeout(timeout),
-	)
+	opts := []client.Option{client.WithUserAgent("dlm-cli/" + a.version), client.WithTimeout(timeout)}
+	if pin != "" && strings.HasPrefix(baseURL, "https://") {
+		opts = append(opts, client.WithTLSFingerprint(pin))
+	}
+	c, err := client.New(baseURL, token, opts...)
 	if err != nil {
 		return nil, fmt.Errorf("cli: %w", err)
 	}

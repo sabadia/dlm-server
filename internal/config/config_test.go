@@ -4,11 +4,24 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/spf13/pflag"
+
+	"github.com/sabadia/dlm-server/internal/webauth"
 )
+
+// testHash is one real argon2id hash for the whole run: hashing costs 64 MiB
+// and a moment, which is no reason to pay it in every case.
+var testHash = sync.OnceValue(func() string {
+	h, err := webauth.Hash("a password for the tests")
+	if err != nil {
+		panic(err)
+	}
+	return h
+})
 
 func environ(kv ...string) func() []string { return func() []string { return kv } }
 
@@ -146,11 +159,37 @@ func TestValidate(t *testing.T) {
 			c.Server.Address = "0.0.0.0:80"
 			c.Server.AllowRemote = true
 		}, "requires server.tls_cert"},
-		{"remote with tls", func(c *Config) {
+		{"remote with tls and no password ok: the token is enough for the API", func(c *Config) {
 			c.Server.Address = "0.0.0.0:80"
 			c.Server.AllowRemote = true
 			c.Server.TLSCert, c.Server.TLSKey = "c", "k"
 		}, ""},
+		{"remote with no tls and no password", func(c *Config) {
+			c.Server.Address = "192.168.1.5:80"
+			c.Server.AllowRemote = true
+		}, "requires server.tls_cert"},
+		{"remote with tls and a password", func(c *Config) {
+			c.Server.Address = "0.0.0.0:80"
+			c.Server.AllowRemote = true
+			c.Server.TLSCert, c.Server.TLSKey = "c", "k"
+			c.Server.WebAuth = WebAuthConfig{Username: "admin", PasswordHash: testHash()}
+		}, ""},
+		{"remote with a password but no tls", func(c *Config) {
+			c.Server.Address = "0.0.0.0:80"
+			c.Server.AllowRemote = true
+			c.Server.WebAuth = WebAuthConfig{Username: "admin", PasswordHash: testHash()}
+		}, "requires server.tls_cert"},
+		{"password on loopback ok", func(c *Config) {
+			c.Server.WebAuth = WebAuthConfig{Username: "admin", PasswordHash: testHash()}
+		}, ""},
+		{"username without a hash", func(c *Config) { c.Server.WebAuth.Username = "admin" }, "set together"},
+		{"hash without a username", func(c *Config) { c.Server.WebAuth.PasswordHash = testHash() }, "set together"},
+		{"stored hash is not argon2id", func(c *Config) {
+			c.Server.WebAuth = WebAuthConfig{Username: "admin", PasswordHash: "hunter2"}
+		}, "argon2id"},
+		{"stored username has a leading space", func(c *Config) {
+			c.Server.WebAuth = WebAuthConfig{Username: " admin", PasswordHash: testHash()}
+		}, "server.web_auth.username"},
 		{"half tls", func(c *Config) { c.Server.TLSCert = "c" }, "set together"},
 		{"origin ok", func(c *Config) {
 			c.Server.AllowedOrigins = []string{"https://app.example.com", "chrome-extension://abc"}

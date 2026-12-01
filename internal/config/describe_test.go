@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -205,5 +206,136 @@ func TestSecretsAreRedacted(t *testing.T) {
 	}
 	if e := entry(t, v, "server.address"); !e.Secret || e.Value != "***" || e.Default != "***" {
 		t.Errorf("secret entry = %+v", e)
+	}
+}
+
+func TestPatchCannotWriteTheWebSignIn(t *testing.T) {
+	cfg, path := loadWithFile(t, "log:\n  level: debug\n", nil)
+	for _, key := range []string{"server.web_auth.username", "server.web_auth.password_hash"} {
+		err := cfg.Patch(map[string]any{key: "x"})
+		var pe *PatchError
+		if !errors.As(err, &pe) || pe.Code != "config.read_only" || pe.Key != key {
+			t.Fatalf("%s: err = %v, want config.read_only", key, err)
+		}
+		if !strings.Contains(pe.Message, "dlm web password set") {
+			t.Errorf("%s: message %q does not say what to do instead", key, pe.Message)
+		}
+	}
+	if data, _ := os.ReadFile(path); string(data) != "log:\n  level: debug\n" {
+		t.Errorf("a refused patch changed the file:\n%s", data)
+	}
+}
+
+func TestSetWebAuthStoresTheSignInAndHidesTheHash(t *testing.T) {
+	cfg, path := loadWithFile(t, "log:\n  level: debug\n", nil)
+	if err := cfg.SetWebAuth("admin", testHash()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(data), "level: debug") || !strings.Contains(string(data), "username: admin") {
+		t.Errorf("file = %q; other keys must be kept and the username written", data)
+	}
+	// File modes mean nothing on Windows.
+	if fi, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0) {
+		t.Errorf("config file mode = %v, %v; the hash must not be readable by others", fi.Mode(), err)
+	}
+
+	// A fresh start reads it back.
+	reloaded, err := Load(LoadOptions{ConfigFile: path, Environ: environ("DLM_HOME=" + filepath.Dir(filepath.Dir(path)))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reloaded.Server.WebAuth.Set() || reloaded.Server.WebAuth.Username != "admin" || reloaded.Server.WebAuth.PasswordHash != testHash() {
+		t.Errorf("reloaded sign-in = %+v", reloaded.Server.WebAuth)
+	}
+
+	// The sign-in is applied at once, so the view shows it as current and asks for
+	// no restart; the hash stays hidden.
+	v, err := cfg.Describe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	hash := entry(t, v, "server.web_auth.password_hash")
+	if !hash.Secret || !hash.ReadOnly || hash.Value != "***" || hash.Pending != nil || hash.RestartRequired {
+		t.Errorf("hash entry = %+v, want a secret, read-only, current (\"***\"), no restart", hash)
+	}
+	user := entry(t, v, "server.web_auth.username")
+	if user.Value != "admin" || user.Pending != nil || user.RestartRequired {
+		t.Errorf("username entry = %+v, want current \"admin\", no restart", user)
+	}
+	if v.RestartPending {
+		t.Error("setting the password asked for a restart, which it does not need")
+	}
+	if strings.Contains(fmt.Sprint(user.Value, user.Pending), "$argon2") {
+		t.Error("the username entry leaked the hash")
+	}
+}
+
+func TestSetWebAuthRefusesWhatIsNotAHash(t *testing.T) {
+	cfg, path := loadWithFile(t, "log:\n  level: debug\n", nil)
+	for name, tc := range map[string]struct{ user, hash string }{
+		"plain password": {"admin", "hunter2hunter2"},
+		"no username":    {"", testHash()},
+		"bad username":   {" admin", testHash()},
+	} {
+		err := cfg.SetWebAuth(tc.user, tc.hash)
+		var pe *PatchError
+		if !errors.As(err, &pe) || pe.Code != "config.invalid" {
+			t.Errorf("%s: err = %v, want config.invalid", name, err)
+		}
+	}
+	if data, _ := os.ReadFile(path); string(data) != "log:\n  level: debug\n" {
+		t.Errorf("a refused write changed the file:\n%s", data)
+	}
+}
+
+func TestClearWebAuth(t *testing.T) {
+	cfg, path := loadWithFile(t, "", nil)
+	if err := cfg.SetWebAuth("admin", testHash()); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.ClearWebAuth(); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(path)
+	if strings.Contains(string(data), "password_hash") || strings.Contains(string(data), "admin") {
+		t.Errorf("file still holds the sign-in:\n%s", data)
+	}
+	// Clearing what is not there is not an error.
+	if err := cfg.ClearWebAuth(); err != nil {
+		t.Errorf("second clear: %v", err)
+	}
+}
+
+// Remote use with the bearer token must work whether or not a web password is
+// set, so neither binding remotely nor clearing the password is refused. The
+// password gates the browser UI only (see the api package).
+func TestRemoteBindDoesNotNeedAPassword(t *testing.T) {
+	cfg, path := loadWithFile(t, "", nil)
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "c.pem"), filepath.Join(dir, "k.pem")
+	for _, f := range []string{certFile, keyFile} {
+		if err := os.WriteFile(f, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	remote := map[string]any{
+		"server.address": "0.0.0.0:17171", "server.allow_remote": true,
+		"server.tls_cert": certFile, "server.tls_key": keyFile,
+	}
+	if err := cfg.Patch(remote); err != nil {
+		t.Fatalf("remote without a password: %v", err)
+	}
+	if err := cfg.SetWebAuth("admin", testHash()); err != nil {
+		t.Fatal(err)
+	}
+	if err := cfg.ClearWebAuth(); err != nil {
+		t.Fatalf("clearing the password while remote: %v", err)
+	}
+	if data, _ := os.ReadFile(path); strings.Contains(string(data), "password_hash") || !strings.Contains(string(data), "allow_remote: true") {
+		t.Errorf("file = %q, want the remote keys kept and the password gone", data)
 	}
 }

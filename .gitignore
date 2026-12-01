@@ -10,3 +10,8 @@
 /.claude/worktrees/
 /completions/
 /release-assets/
+
+# The web UI fetched for a release build (tools/fetch_web.sh); only the
+# placeholder next to it is tracked.
+/internal/webui/dist/*
+!/internal/webui/dist/.gitkeep

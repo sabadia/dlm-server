@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a2308a-b704-7f15-9ae0-86259ed4e5a1
+status: draft
+created_at: '2026-12-01T07:38:46Z'
+updated_at: '2026-12-01T07:38:46Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: W1.3 serve the embedded web UI at / (placeholder until a release bundle is pinned, server.web_dir override, security headers, SPA fallback, withheld from other machines until a web password is set) and W1.4 download-task-file with Range support and always-attachment headers
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: TestWebUIDoesNotShadowTheAPI
+  exit_code: null
+links:
+- path: internal/webui/webui.go
+  start_line: null
+  end_line: null
+- path: internal/api/web_ui.go
+  start_line: null
+  end_line: null
+- path: internal/service/content.go
+  start_line: null
+  end_line: null
+- path: internal/api/task_detail.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

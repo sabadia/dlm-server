@@ -1,0 +1,35 @@
+schema_version: 1
+id: 01a23071-1f87-7411-870f-3c118ed7c097
+status: draft
+created_at: '2026-12-01T07:10:49Z'
+updated_at: '2026-12-01T07:10:49Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'W1.1 web sign-in config: argon2id password hash and username in server.web_auth.*, hash secret and write-only via SetWebAuth/ClearWebAuth; remote use with the bearer token must work with or without a password, the password gates only the browser UI'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: TestRemoteBindDoesNotNeedAPassword
+  exit_code: null
+links:
+- path: internal/webauth/password.go
+  start_line: null
+  end_line: null
+- path: internal/config/config.go
+  start_line: null
+  end_line: null
+- path: internal/config/describe.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

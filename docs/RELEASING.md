@@ -24,6 +24,17 @@ not pushed to the Homebrew tap.
 
 Every binary is built with `CGO_ENABLED=0`, so the archives run on a bare system.
 
+## The web UI
+
+The binary embeds the web UI (a Flutter web build from the
+[dlm-app](https://github.com/sabadia/dlm-app) repository). `packaging/web-version` names the
+dlm-app release to use (`none`: build with a placeholder page). GoReleaser's first
+`before` hook runs `tools/fetch_web.sh`, which downloads `dlm-web-<version>.tar.gz` and its
+`.sha256` from that release, verifies the checksum, refuses an archive with an unsafe path
+or without `index.html`, and unpacks it into `internal/webui/dist` (not in git). To ship a
+new UI: release dlm-app, put its tag in `packaging/web-version`, and release dlm-server.
+`make web` does the same locally; `sh tools/fetch_web_test.sh` tests the script.
+
 ## Package managers
 
 | Manager | Install | Needs |

@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -53,9 +54,15 @@ type Deps struct {
 	// Tokens holds the named tokens (admin or read-only); nil means there are
 	// none and the token operations answer 503.
 	Tokens *auth.Registry
+	// WebUI is the built web UI to serve at "/". Nil uses server.web_dir, or
+	// the copy built into the binary; server.web_ui=false turns it off.
+	WebUI fs.FS
 	// Pairings holds the pending browser-extension pairings; nil makes the
 	// pairing operations answer 503.
 	Pairings *auth.Pairings
+	// Sessions holds the browser sessions of the web UI; nil makes the
+	// sign-in operations answer 503 and turns cookie sign-in off.
+	Sessions *auth.Sessions
 	// Bus is the event bus streamed by stream-events. When nil the operation
 	// is still registered (OpenAPI document, CLI parity) but answers 503.
 	Bus *events.Bus
@@ -118,6 +125,11 @@ type Server struct {
 	tokenFile string
 	tokens    *auth.Registry
 	pairings  *auth.Pairings
+	sessions  *auth.Sessions
+	ui        http.Handler // the web UI; nil when it is off
+	webCreds  atomic.Pointer[webCredentials]
+	login     *loginThrottle
+	dummyHash func() string
 	limiter   *rateLimiter
 	mux       *http.ServeMux
 	api       huma.API
@@ -191,6 +203,9 @@ func New(cfg *config.Config, deps Deps) (*Server, error) {
 		tokenFile: deps.TokenFile,
 		tokens:    deps.Tokens,
 		pairings:  deps.Pairings,
+		sessions:  deps.Sessions,
+		login:     newLoginThrottle(),
+		dummyHash: newDummyHash(),
 		limiter:   newRateLimiter(),
 		mux:       http.NewServeMux(),
 		public:    make(map[string]struct{}),
@@ -218,6 +233,10 @@ func New(cfg *config.Config, deps Deps) (*Server, error) {
 	}
 	tok := []byte(deps.Token)
 	s.token.Store(&tok)
+	s.webCreds.Store(credentialsOf(cfg.Server.WebAuth))
+	if s.ui, err = newWebUI(cfg, deps.WebUI, log); err != nil {
+		return nil, err
+	}
 	useProblemModel()
 	s.api = humago.New(s.mux, humaConfig(version))
 
@@ -251,6 +270,7 @@ func New(cfg *config.Config, deps Deps) (*Server, error) {
 	s.registerIntegrationsObservability()
 	s.registerCleanup()
 	s.registerAuth()
+	s.registerWebAuth()
 	s.registerPairing()
 	s.registerTorrentUpload()
 	s.registerNativeHost()
