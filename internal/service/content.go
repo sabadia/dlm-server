@@ -120,6 +120,9 @@ func openInside(id, target, root string) (*ContentFile, error) {
 	if rel, err := filepath.Rel(realRoot, resolved); err != nil || !filepath.IsLocal(rel) {
 		return nil, missingFile(id)
 	}
+	if fi, err := os.Stat(resolved); err != nil || !fi.Mode().IsRegular() {
+		return nil, missingFile(id)
+	}
 	f, err := os.Open(resolved) //nolint:gosec // resolved and checked to lie inside the task's own location
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {

@@ -97,7 +97,7 @@ dlm token rotate                           # old primary dies at once; confirm f
 | Scope | Can |
 |---|---|
 | `admin` | Everything. |
-| `read` | Only `GET`, and not cookie exports, the token list or MCP. |
+| `read` | Only `GET`, and not cookie exports, the token list, file contents (`dlm task fetch`) or MCP. |
 | `extension` | Made by pairing: hand over and follow downloads. Rate limited. No settings, tokens, deletes, cookie export or MCP. |
 
 Give each script its own named token with the narrowest scope. Revoking one leaves the

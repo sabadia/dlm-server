@@ -262,10 +262,16 @@ func TestDownloadAccess(t *testing.T) {
 
 	assertProblem(t, do(t, f.s, request{method: http.MethodGet, path: "/v1/tasks/a/content"}), http.StatusUnauthorized)
 
+	// A read-only token sees what downloads are, not the files themselves.
 	var made CreatedToken
 	f.call(t, http.MethodPost, "/v1/auth/tokens", `{"name":"dash","scope":"read"}`, http.StatusCreated, &made)
-	if w := do(t, f.s, request{method: http.MethodGet, path: "/v1/tasks/a/content", headers: bearer(made.Token)}); w.Code != http.StatusOK || w.Body.String() != "abc" {
-		t.Errorf("a read-only token: status %d, body %q", w.Code, w.Body)
+	w := do(t, f.s, request{method: http.MethodGet, path: "/v1/tasks/a/content", headers: bearer(made.Token)})
+	assertProblem(t, w, http.StatusForbidden)
+	if !strings.Contains(w.Body.String(), "auth.read_only") {
+		t.Errorf("body %s lacks auth.read_only", w.Body)
+	}
+	if w := do(t, f.s, request{method: http.MethodGet, path: "/v1/tasks/a", headers: bearer(made.Token)}); w.Code != http.StatusOK {
+		t.Errorf("a read-only token reading the task itself: status %d", w.Code)
 	}
 	// A browser-extension token hands downloads over; it does not take files out.
 	if extensionAllowed(http.MethodGet, "/v1/tasks/a/content") {

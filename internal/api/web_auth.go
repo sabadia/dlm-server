@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,6 +30,7 @@ const (
 	loginMaxWait      = 15 * time.Minute
 	loginForget       = time.Hour
 	loginMaxTracked   = 4096
+	loginMaxChecks    = 4
 )
 
 // webCredentials is the browser sign-in the running daemon enforces. It starts
@@ -71,7 +73,10 @@ func isTrulyLocal(r *http.Request) bool {
 	if !isLoopbackRemote(r.RemoteAddr) {
 		return false
 	}
-	for _, h := range []string{"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-Ip"} {
+	for _, h := range []string{
+		"Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Port", "X-Original-Forwarded-For",
+		"X-Real-Ip", "Via", "Cf-Connecting-Ip", "True-Client-Ip",
+	} {
 		if r.Header.Get(h) != "" {
 			return false
 		}
@@ -93,6 +98,23 @@ func clientOf(ctx context.Context) client {
 	return c
 }
 
+// throttleKey is what the sign-in throttle counts attempts against: the address,
+// except that an IPv6 address stands for its whole /64, which one machine can
+// rotate through freely.
+func throttleKey(addr string) string {
+	ip, err := netip.ParseAddr(remoteIP(addr))
+	if err != nil {
+		return remoteIP(addr)
+	}
+	ip = ip.Unmap()
+	if ip.Is6() {
+		if p, err := ip.Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return ip.String()
+}
+
 func remoteIP(addr string) string {
 	if host, _, err := net.SplitHostPort(addr); err == nil {
 		return host
@@ -107,6 +129,9 @@ func remoteIP(addr string) string {
 // anyway.
 type loginThrottle struct {
 	clock func() time.Time
+	// slots bounds the password checks running at once: each takes 64 MiB, so
+	// a flood of sign-ins must queue, not exhaust the machine's memory.
+	slots chan struct{}
 
 	mu      sync.Mutex
 	entries map[string]*throttleEntry
@@ -119,7 +144,7 @@ type throttleEntry struct {
 }
 
 func newLoginThrottle() *loginThrottle {
-	return &loginThrottle{clock: time.Now, entries: map[string]*throttleEntry{}}
+	return &loginThrottle{clock: time.Now, slots: make(chan struct{}, loginMaxChecks), entries: map[string]*throttleEntry{}}
 }
 
 // wait returns how long the address must wait before it may try again (zero
@@ -139,15 +164,17 @@ func (t *loginThrottle) fail(ip string) {
 	now := t.clock()
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if len(t.entries) >= loginMaxTracked {
+	if _, known := t.entries[ip]; !known && len(t.entries) >= loginMaxTracked {
+		// Make room by dropping the address that has been quiet longest. Never
+		// refuse to count: a full table must not switch the throttle off.
+		var oldest string
+		var oldestAt time.Time
 		for k, e := range t.entries {
-			if now.Sub(e.last) > loginForget {
-				delete(t.entries, k)
+			if oldest == "" || e.last.Before(oldestAt) {
+				oldest, oldestAt = k, e.last
 			}
 		}
-		if len(t.entries) >= loginMaxTracked {
-			return // a flood of addresses: never grow without bound
-		}
+		delete(t.entries, oldest)
 	}
 	e := t.entries[ip]
 	if e == nil || now.Sub(e.last) > loginForget {
@@ -174,7 +201,7 @@ func (s *Server) throttleLogin(w http.ResponseWriter, r *http.Request) bool {
 	if r.Method != http.MethodPost || r.URL.Path != loginPath {
 		return true
 	}
-	d := s.login.wait(remoteIP(r.RemoteAddr))
+	d := s.login.wait(throttleKey(r.RemoteAddr))
 	if d <= 0 {
 		return true
 	}
@@ -386,8 +413,19 @@ func (s *Server) webLogin(ctx context.Context, in *struct{ Body LoginBody }) (*l
 	}
 	c := clientOf(ctx)
 	ip := remoteIP(c.addr)
+	key := throttleKey(c.addr)
 	user := "local"
 	if creds := s.webCreds.Load(); creds != nil {
+		release, err := s.login.acquire(ctx)
+		if err != nil {
+			return nil, s.fail(ctx, "web-login", err, locBody)
+		}
+		defer release()
+		// Requests that arrived together all passed the check at the door;
+		// the one that is let through here sees what the others recorded.
+		if d := s.login.wait(key); d > 0 {
+			return nil, tooMany(d)
+		}
 		sameUser := webauth.SameUsername(in.Body.Username, creds.username)
 		hash := creds.hash
 		if !sameUser {
@@ -395,11 +433,11 @@ func (s *Server) webLogin(ctx context.Context, in *struct{ Body LoginBody }) (*l
 		}
 		okPass := webauth.Verify(hash, in.Body.Password)
 		if !sameUser || !okPass {
-			s.login.fail(ip)
+			s.login.fail(key)
 			s.log.WarnContext(ctx, "web sign-in refused", "remote", ip)
 			return nil, newProblem(http.StatusUnauthorized, "wrong username or password").withCode("auth.invalid_credentials", nil)
 		}
-		s.login.reset(ip)
+		s.login.reset(key)
 		user = creds.username
 	} else if !TrulyLocal(ctx) {
 		return nil, newProblem(http.StatusForbidden, "the web UI is not available from other machines until a password is set; run `dlm web password set` on the machine").
@@ -439,8 +477,22 @@ func (s *Server) setWebPassword(ctx context.Context, in *struct{ Body SetPasswor
 		return nil, newProblem(http.StatusUnprocessableEntity, err.Error(), &huma.ErrorDetail{Message: err.Error(), Location: "body.newPassword"}).withCode("auth.weak_password", nil)
 	}
 	p, _ := PrincipalOf(ctx)
-	if creds := s.webCreds.Load(); creds != nil && p.Web && !webauth.Verify(creds.hash, body.CurrentPassword) {
-		return nil, newProblem(http.StatusForbidden, "the current password is wrong").withCode("auth.wrong_password", nil)
+	if creds := s.webCreds.Load(); creds != nil && p.Web {
+		// A stolen session must not be a way to guess the password unthrottled.
+		key := throttleKey(clientOf(ctx).addr)
+		release, err := s.login.acquire(ctx)
+		if err != nil {
+			return nil, s.fail(ctx, "set-web-password", err, locBody)
+		}
+		defer release()
+		if d := s.login.wait(key); d > 0 {
+			return nil, tooMany(d)
+		}
+		if !webauth.Verify(creds.hash, body.CurrentPassword) {
+			s.login.fail(key)
+			return nil, newProblem(http.StatusForbidden, "the current password is wrong").withCode("auth.wrong_password", nil)
+		}
+		s.login.reset(key)
 	}
 	hash, err := webauth.Hash(body.NewPassword)
 	if err != nil {
@@ -529,4 +581,20 @@ func (s *Server) deleteWebSession(ctx context.Context, in *struct {
 		return nil, s.fail(ctx, "delete-web-session", err, locBody)
 	}
 	return nil, nil
+}
+
+// acquire waits for one of the password-check slots; release gives it back.
+func (t *loginThrottle) acquire(ctx context.Context) (release func(), err error) {
+	select {
+	case t.slots <- struct{}{}:
+		return func() { <-t.slots }, nil
+	case <-ctx.Done():
+		return nil, ctx.Err() //nolint:wrapcheck // the caller's own cancellation
+	}
+}
+
+// tooMany is the answer for an address that must wait.
+func tooMany(d time.Duration) error {
+	secs := max(int((d+time.Second-1)/time.Second), 1)
+	return newProblem(http.StatusTooManyRequests, "too many failed sign-ins; try again in "+strconv.Itoa(secs)+" s").withCode("auth.too_many_attempts", nil)
 }

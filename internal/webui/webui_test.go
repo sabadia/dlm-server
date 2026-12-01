@@ -3,6 +3,7 @@ package webui
 import (
 	"bytes"
 	"compress/gzip"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -219,5 +220,27 @@ func TestBundledPlaceholder(t *testing.T) {
 	w := get(t, New(root, Options{}), http.MethodGet, "/")
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "does not include the web UI") {
 		t.Errorf("status %d, body %q", w.Code, w.Body.String())
+	}
+}
+
+// A request for a name that does not exist must not add anything to the cache,
+// or made-up paths would grow it without limit.
+func TestMissesAreNotCached(t *testing.T) {
+	h := New(testUI(), Options{})
+	for i := range 500 {
+		get(t, h, http.MethodGet, fmt.Sprintf("/made-up-%d.js", i))
+	}
+	h.mu.Lock()
+	n := len(h.entries)
+	h.mu.Unlock()
+	if n != 0 {
+		t.Errorf("%d cache entries after 500 misses, want 0", n)
+	}
+	get(t, h, http.MethodGet, "/")
+	h.mu.Lock()
+	n = len(h.entries)
+	h.mu.Unlock()
+	if n != 1 {
+		t.Errorf("%d cache entries after one hit, want 1", n)
 	}
 }
