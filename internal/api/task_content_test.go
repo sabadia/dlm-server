@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -116,7 +117,12 @@ func TestDownloadedFilesAreNeverRenderedByTheBrowser(t *testing.T) {
 
 func TestDownloadNamesAreEncoded(t *testing.T) {
 	f := newOpsFixture(t)
-	for i, name := range []string{"Äpfel 日本.txt", `say "hi".txt`, "semi;colon.bin"} {
+	names := []string{"Äpfel 日本.txt", "semi;colon.bin"}
+	if runtime.GOOS != "windows" {
+		// A quote is not allowed in a Windows file name.
+		names = append(names, `say "hi".txt`)
+	}
+	for i, name := range names {
 		writeFile(t, filepath.Join(f.dir, name), "x")
 		id := "n" + string(rune('a'+i))
 		f.addFinished(t, id, name, domain.StatusCompleted)
