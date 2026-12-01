@@ -112,8 +112,11 @@ dlm tls init --host nas.local --host 192.168.1.10 --apply   # prints the fingerp
 dlm config set server.allow_remote true
 dlm config set server.address 0.0.0.0:17171
 dlm system restart
-dlm --server https://nas.local:17171 --token "$TOKEN" health
+dlm --server https://nas.local:17171 --tls-fingerprint sha256:… --token "$TOKEN" health
 ```
+
+A self-signed certificate is trusted by its fingerprint (`--tls-fingerprint`, printed by
+`dlm tls init`); a local daemon's is found by the CLI itself.
 
 Opening a downloader to the network is a real exposure: confirm with the user and
 use a named token. To let remote clients pick folders, set `server.fs_roots`; then

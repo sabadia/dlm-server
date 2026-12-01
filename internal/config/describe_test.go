@@ -238,7 +238,8 @@ func TestSetWebAuthStoresTheSignInAndHidesTheHash(t *testing.T) {
 	if !strings.Contains(string(data), "level: debug") || !strings.Contains(string(data), "username: admin") {
 		t.Errorf("file = %q; other keys must be kept and the username written", data)
 	}
-	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm()&0o077 != 0 {
+	// File modes mean nothing on Windows.
+	if fi, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0) {
 		t.Errorf("config file mode = %v, %v; the hash must not be readable by others", fi.Mode(), err)
 	}
 
@@ -251,16 +252,24 @@ func TestSetWebAuthStoresTheSignInAndHidesTheHash(t *testing.T) {
 		t.Errorf("reloaded sign-in = %+v", reloaded.Server.WebAuth)
 	}
 
-	// The view of the running daemon shows it as pending, with the hash hidden.
+	// The sign-in is applied at once, so the view shows it as current and asks for
+	// no restart; the hash stays hidden.
 	v, err := cfg.Describe()
 	if err != nil {
 		t.Fatal(err)
 	}
 	hash := entry(t, v, "server.web_auth.password_hash")
-	if !hash.Secret || !hash.ReadOnly || hash.Pending != "***" || hash.Value != "" {
-		t.Errorf("hash entry = %+v, want a secret, read-only, pending \"***\"", hash)
+	if !hash.Secret || !hash.ReadOnly || hash.Value != "***" || hash.Pending != nil || hash.RestartRequired {
+		t.Errorf("hash entry = %+v, want a secret, read-only, current (\"***\"), no restart", hash)
 	}
-	if strings.Contains(fmt.Sprint(entry(t, v, "server.web_auth.username").Pending), "$argon2") {
+	user := entry(t, v, "server.web_auth.username")
+	if user.Value != "admin" || user.Pending != nil || user.RestartRequired {
+		t.Errorf("username entry = %+v, want current \"admin\", no restart", user)
+	}
+	if v.RestartPending {
+		t.Error("setting the password asked for a restart, which it does not need")
+	}
+	if strings.Contains(fmt.Sprint(user.Value, user.Pending), "$argon2") {
 		t.Error("the username entry leaked the hash")
 	}
 }

@@ -61,6 +61,11 @@ var readOnlyKeys = map[string]bool{
 	keyWebUsername: true, keyWebPasswordHash: true,
 }
 
+// liveKeys are applied by the running daemon at once, when the password
+// operations write them, so they never wait for a restart: Describe shows the
+// file's value as the current one and does not ask for a restart.
+var liveKeys = map[string]bool{keyWebUsername: true, keyWebPasswordHash: true}
+
 // readOnlyHints say what to do instead for a read-only key that has another way.
 var readOnlyHints = map[string]string{ //nolint:gosec // config key names, not credentials
 	keyWebUsername:     "use `dlm web password set`",
@@ -263,11 +268,15 @@ func (c *Config) Describe() (*View, error) {
 		}
 		e := Entry{
 			Key: key, Type: types[key], Value: running[key], Default: defaults[key], Source: src,
-			RestartRequired: true, ReadOnly: readOnlyKeys[key], Secret: secretKeys[key],
+			RestartRequired: !liveKeys[key], ReadOnly: readOnlyKeys[key], Secret: secretKeys[key],
 		}
 		if pending != nil && (src == SourceDefault || src == SourceFile) && !equalValues(pending[key], running[key]) {
-			e.Pending = pending[key]
-			v.RestartPending = true
+			if liveKeys[key] {
+				e.Value = pending[key] // already in force: written by the password operations
+			} else {
+				e.Pending = pending[key]
+				v.RestartPending = true
+			}
 		}
 		if e.Secret {
 			e.Value, e.Default, e.Pending = redacted(e.Value), redacted(e.Default), redacted(e.Pending)

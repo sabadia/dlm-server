@@ -20,6 +20,11 @@ TOKEN=$(cat "$(dlm token show -o json | jq -r .path)")      # the token file, mo
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:17171/v1/queues
 ```
 
+A daemon with a self-signed certificate (`dlm tls init`) is trusted by its fingerprint, not by a
+certificate authority: the CLI finds the fingerprint of a local daemon by itself
+(`runtime.json`), and for a remote one `dlm --server https://nas:17171 --tls-fingerprint
+sha256:… --token …` pins it. The fingerprint is printed by `dlm tls init` and published in `runtime.json`.
+
 The token is created on first start. Without it, requests get `401` with a
 `WWW-Authenticate: Bearer` header. A browser page can only call the API when its
 origin is listed in `server.allowed_origins` (the extension's origin, for
@@ -222,6 +227,42 @@ or a `filter`) and answer one result per task. `update` sets the `priority`, add
   at least `olderThanDays` days ago (0: all), optionally with their files (`files`), or only counts
   (`dryRun`). The global setting `retentionDays` does the same automatically every hour, never
   touching files; 0 (the default) keeps everything.
+
+## Web UI, browser sessions and file download
+
+The daemon serves the web UI at `/` (`server.web_ui`, on by default; `dlm web url` prints
+the address). It is static code: everything it shows comes from `/v1`. A browser
+authenticates with a **session cookie** where API clients send a bearer token; both work
+on every `/v1` operation, and a token keeps working on a remote daemon whether or not a
+web password is set.
+
+| Operation | CLI | What it does |
+|---|---|---|
+| `GET /v1/auth/session` (public) | `dlm web status` | What the caller must do to get in: `authenticated`, `passwordSet`, `loginRequired`, `autoLogin`, `webEnabled`, `local`, `tls`. |
+| `POST /v1/auth/login` (public) | `dlm web login` | `{username, password}` → sets the `dlm_session` cookie. With no password set, an empty body signs in, but only from this machine. `401 auth.invalid_credentials`, `403 auth.password_required`, `429 auth.too_many_attempts` (with `Retry-After`). |
+| `POST /v1/auth/logout` (public) | `dlm web logout` | Ends the request's session and clears the cookie. |
+| `PUT /v1/auth/password` | `dlm web password set` | `{username, newPassword, currentPassword?}`. At least 10 characters. Applies at once, ends other sessions. A browser session must give `currentPassword`; a token need not. |
+| `DELETE /v1/auth/password` | `dlm web password clear` | Removes the password and ends every session. Needs a token (`403 auth.token_required` for a session). |
+| `GET /v1/auth/sessions` | `dlm web sessions list` | The live browser sessions (id, user, from where, when). |
+| `DELETE /v1/auth/sessions/{id}` | `dlm web sessions revoke` | Signs a browser out. |
+
+**Who gets the UI.** On this machine it opens with no login while no password is set. Other
+machines get a page saying how to set a password (`dlm web password set`) until one is.
+"This machine" means a loopback connection, a loopback `Host` and no proxy header
+(`Forwarded`, `X-Forwarded-*`, `X-Real-IP`); put a reverse proxy in front only after a
+password is set. Set one with `dlm web password set` (asks twice, hidden); with the daemon
+stopped it writes `config.yaml`, with it running it applies at once.
+
+**Saving a finished file.** `GET /v1/tasks/{id}/content[?file=N]` (`dlm task fetch`) streams
+a file of a **completed** task, with `Range` and `If-Range` so an interrupted download
+resumes. A task that is one file needs no index; a folder of files (a torrent) needs
+`file=N` (the index from `dlm task files`) unless it holds one file. It is always sent as an
+attachment of type `application/octet-stream`. Errors: `409 task.not_completed`,
+`404 task.file_missing` (moved or deleted), `422 task.file_required` / `task.unknown_file`.
+Read-only tokens may use it; browser-extension tokens may not.
+
+Developing the UI: `server.web_dir` serves a built copy from a directory, re-read on every
+request. A build without the UI serves a placeholder page.
 
 ## Task details
 

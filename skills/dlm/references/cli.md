@@ -7,22 +7,23 @@ Every command and its own flags. These global flags work on all of them:
 #### Options
 
 ```
-      --address string      listen address host:port (default "127.0.0.1:17171")
-      --allow-remote        allow binding a non-loopback address (requires TLS)
-      --cache-dir string    cache directory
-      --config string       path to a YAML config file (env DLM_CONFIG)
-      --config-dir string   configuration directory
-      --data-dir string     data directory (database, state)
-      --home string         place all dlm directories below this directory (portable mode)
-      --log-dir string      log directory
-      --log-format string   log format: json, text (default "json")
-      --log-level string    log level: debug, info, warn, error (default "info")
-      --log-stderr          also write logs to stderr
-  -o, --output string       output format: table, json, yaml (default "table")
-      --server string       API base URL (default: derived from --address)
-      --tls-cert string     TLS certificate file
-      --tls-key string      TLS private key file
-      --token string        API bearer token (default: read from the daemon's token file)
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
 ```
 
 ## Contents
