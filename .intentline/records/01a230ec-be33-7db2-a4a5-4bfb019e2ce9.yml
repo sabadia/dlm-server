@@ -1,0 +1,29 @@
+schema_version: 1
+id: 01a230ec-be33-7db2-a4a5-4bfb019e2ce9
+status: draft
+created_at: '2026-12-01T09:25:51Z'
+updated_at: '2026-12-01T09:25:51Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P15.6 embed the real web UI: pin dlm-app v0.6.0''s web archive in packaging/web-version so release builds serve the app itself'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: packaging/web-version
+  start_line: null
+  end_line: null
+- path: docs/PLAN.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
