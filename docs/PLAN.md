@@ -349,12 +349,12 @@ Plan: https://github.com/sabadia/dlm-extension/blob/main/docs/PLAN.md. A Chrome/
 
 A browser version of the dlm app, installed with the daemon and reached over HTTP. Plan: dlm-app `docs/PLAN.md`, Web.
 
-- [x] P15.1 Web sign-in config — `server.web_auth.username` / `password_hash` (argon2id, secret, written only by `dlm web password set` / `PUT /v1/auth/password`), `server.web_ui`, `server.web_dir`; a remote bind needs TLS but **not** a password (tokens keep working)
-- [x] P15.2 Browser sessions — `web_sessions` table (hash only), `dlm_session` cookie (HttpOnly, SameSite=Strict, Secure with TLS), 7 day idle / 30 day absolute, at most 50; `get-auth-session`, `web-login`, `web-logout`, `set-web-password`, `clear-web-password`, `list-web-sessions`, `delete-web-session` with `dlm web …`; per-address login throttle; the strict "truly local" check (loopback peer and Host, no proxy headers)
-- [x] P15.3 Serve the UI — `internal/webui` at `/` (CSP and other headers, ETag, cached gzip, SPA fallback), never shadowing `/v1`, `/mcp`, `/openapi*`, `/docs`; withheld from other machines until a password is set; embedded placeholder, `tools/fetch_web.sh` + `packaging/web-version` for the release bundle
-- [x] P15.4 Download finished files — `GET /v1/tasks/{id}/content` (`download-task-file`, `dlm task fetch`): Range, always an attachment, symlink-safe, not for extension tokens
-- [x] P15.5 Docs and release — README, ARCHITECTURE security model, API.md, RELEASING.md, skills; v0.9.0
-- [ ] P15.6 Embed the real UI — pin the dlm-app web release in `packaging/web-version`, snapshot-build and check the binary serves it; v0.9.1
+- [x] P15.1 (#189) Web sign-in config — `server.web_auth.username` / `password_hash` (argon2id, secret, written only by `dlm web password set` / `PUT /v1/auth/password`), `server.web_ui`, `server.web_dir`; a remote bind needs TLS but **not** a password (tokens keep working)
+- [x] P15.2 (#190) Browser sessions — `web_sessions` table (hash only), `dlm_session` cookie (HttpOnly, SameSite=Strict, Secure with TLS), 7 day idle / 30 day absolute, at most 50; `get-auth-session`, `web-login`, `web-logout`, `set-web-password`, `clear-web-password`, `list-web-sessions`, `delete-web-session` with `dlm web …`; per-address login throttle; the strict "truly local" check (loopback peer and Host, no proxy headers)
+- [x] P15.3 (#191) Serve the UI — `internal/webui` at `/` (CSP and other headers, ETag, cached gzip, SPA fallback), never shadowing `/v1`, `/mcp`, `/openapi*`, `/docs`; withheld from other machines until a password is set; embedded placeholder, `tools/fetch_web.sh` + `packaging/web-version` for the release bundle
+- [x] P15.4 (#192) Download finished files — `GET /v1/tasks/{id}/content` (`download-task-file`, `dlm task fetch`): Range, always an attachment, symlink-safe, not for extension tokens
+- [x] P15.5 (#193) Docs and release — README, ARCHITECTURE security model, API.md, RELEASING.md, skills; v0.9.0
+- [ ] P15.6 (#194) Embed the real UI — pin the dlm-app web release in `packaging/web-version`, snapshot-build and check the binary serves it; v0.9.1
 
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.
