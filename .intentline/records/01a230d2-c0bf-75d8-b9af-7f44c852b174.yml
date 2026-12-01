@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a230d2-c0bf-75d8-b9af-7f44c852b174
+status: draft
+created_at: '2026-12-01T08:57:27Z'
+updated_at: '2026-12-01T08:57:27Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'Harden the web sign-in after an independent security review: a browser session may not create, rotate or revoke tokens; read-only tokens may not download file contents; the login throttle no longer fails open at capacity, keys IPv6 by /64, bounds concurrent password checks and also throttles guesses of the current password; the UI cache no longer grows with made-up paths; more proxy headers mean not local'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: TestABrowserSessionCannotManageTokens
+  exit_code: null
+links:
+- path: internal/api/web_auth.go
+  start_line: null
+  end_line: null
+- path: internal/api/auth_ops.go
+  start_line: null
+  end_line: null
+- path: internal/api/middleware.go
+  start_line: null
+  end_line: null
+- path: internal/webui/webui.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

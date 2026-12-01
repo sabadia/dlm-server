@@ -354,7 +354,7 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 - [x] P15.3 (#191) Serve the UI — `internal/webui` at `/` (CSP and other headers, ETag, cached gzip, SPA fallback), never shadowing `/v1`, `/mcp`, `/openapi*`, `/docs`; withheld from other machines until a password is set; embedded placeholder, `tools/fetch_web.sh` + `packaging/web-version` for the release bundle
 - [x] P15.4 (#192) Download finished files — `GET /v1/tasks/{id}/content` (`download-task-file`, `dlm task fetch`): Range, always an attachment, symlink-safe, not for extension tokens
 - [x] P15.5 (#193) Docs and release — README, ARCHITECTURE security model, API.md, RELEASING.md, skills; v0.9.0
-- [ ] P15.6 (#194) Embed the real UI — pin the dlm-app web release in `packaging/web-version`, snapshot-build and check the binary serves it; v0.9.1
+- [x] P15.6 (#194) Embed the real UI — `packaging/web-version` pins dlm-app v0.6.0 (6 MB archive, checksum-verified by `tools/fetch_web.sh`); the binary serves it with no `web_dir`; v0.9.1 also carries the sign-in hardening from an independent review
 
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.

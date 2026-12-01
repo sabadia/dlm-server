@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -62,7 +63,7 @@ func newWebFixture(t *testing.T, password bool, mutate ...func(*config.Config)) 
 	if err := sessions.Load(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	s, err := New(cfg, Deps{Token: testToken, Version: testVersion, Sessions: sessions})
+	s, err := New(cfg, Deps{Token: testToken, Version: testVersion, Sessions: sessions, Tokens: auth.NewRegistry(store.Tokens())})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -544,4 +545,101 @@ func TestWebAuthWithoutSessionsAnswers503(t *testing.T) {
 	f := &webFixture{s: s, cfg: &cfg}
 	assertProblem(t, f.do(t, wreq{method: http.MethodPost, path: "/v1/auth/login", body: `{}`}), http.StatusServiceUnavailable)
 	assertProblem(t, f.do(t, wreq{method: http.MethodGet, path: "/v1/auth/sessions", token: testToken}), http.StatusServiceUnavailable)
+}
+
+// What a browser session is: a way into the web UI. It must not be a way to
+// mint the token that undoes the password guarding it.
+func TestABrowserSessionCannotManageTokens(t *testing.T) {
+	f := newWebFixture(t, true)
+	cookie := f.signIn(t, wreq{body: `{"username":"admin","password":"` + webTestPass + `"}`})
+	var made CreatedToken
+	f.json(t, wreq{method: http.MethodPost, path: "/v1/auth/tokens", body: `{"name":"x","scope":"admin"}`, token: testToken}, http.StatusCreated, &made)
+	for name, q := range map[string]wreq{
+		"create": {method: http.MethodPost, path: "/v1/auth/tokens", body: `{"name":"y","scope":"admin"}`},
+		"rotate": {method: http.MethodPost, path: "/v1/auth/token/rotate"},
+		"delete": {method: http.MethodDelete, path: "/v1/auth/tokens/anything"},
+	} {
+		q.cookie = cookie
+		w := f.do(t, q)
+		assertProblem(t, w, http.StatusForbidden)
+		if !strings.Contains(w.Body.String(), "auth.token_required") {
+			t.Errorf("%s: body %s lacks auth.token_required", name, w.Body)
+		}
+	}
+	// A token still can, and the session may still read the list.
+	f.json(t, wreq{method: http.MethodDelete, path: "/v1/auth/tokens/" + made.Info.ID, token: testToken}, http.StatusNoContent, nil)
+	f.json(t, wreq{method: http.MethodGet, path: "/v1/auth/tokens", cookie: cookie}, http.StatusOK, nil)
+}
+
+func TestGuessingTheCurrentPasswordIsThrottled(t *testing.T) {
+	f := newWebFixture(t, true)
+	cookie := f.signIn(t, wreq{body: `{"username":"admin","password":"` + webTestPass + `"}`})
+	try := func(current string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(SetPasswordBody{Username: "admin", NewPassword: "another good password", CurrentPassword: current})
+		return f.do(t, wreq{method: http.MethodPut, path: "/v1/auth/password", body: string(body), cookie: cookie})
+	}
+	for i := range loginFreeAttempts {
+		if w := try("wrong guess"); w.Code != http.StatusForbidden {
+			t.Fatalf("guess %d: status %d, want 403", i+1, w.Code)
+		}
+	}
+	assertProblem(t, try("wrong guess"), http.StatusTooManyRequests)
+	// Even the right one waits: the point is to make guessing slow.
+	assertProblem(t, try(webTestPass), http.StatusTooManyRequests)
+}
+
+func TestThrottleKeysAnIPv6AddressByItsSlash64(t *testing.T) {
+	a := throttleKey("[2001:db8:1:2:aaaa:bbbb:cccc:dddd]:5000")
+	b := throttleKey("[2001:db8:1:2:1111:2222:3333:4444]:6000")
+	c := throttleKey("[2001:db8:1:3::1]:5000")
+	if a != b || a == c {
+		t.Errorf("keys %q %q %q: one /64 must share a key, another must not", a, b, c)
+	}
+	if throttleKey("192.0.2.7:1") != "192.0.2.7" || throttleKey("[::ffff:192.0.2.7]:1") != "192.0.2.7" {
+		t.Errorf("IPv4 keys: %q %q", throttleKey("192.0.2.7:1"), throttleKey("[::ffff:192.0.2.7]:1"))
+	}
+}
+
+func TestAFullThrottleTableStillCounts(t *testing.T) {
+	th := newLoginThrottle()
+	now := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	th.clock = func() time.Time { return now }
+	for i := range loginMaxTracked {
+		now = now.Add(time.Millisecond)
+		th.fail(fmt.Sprintf("10.0.%d.%d", i/256, i%256))
+	}
+	// A new address after the table is full is counted, not waved through.
+	now = now.Add(time.Second)
+	for range loginFreeAttempts {
+		th.fail("203.0.113.5")
+	}
+	if th.wait("203.0.113.5") <= 0 {
+		t.Error("a full table switched the throttle off")
+	}
+	if len(th.entries) > loginMaxTracked {
+		t.Errorf("%d entries: the table grew past its bound", len(th.entries))
+	}
+}
+
+func TestPasswordChecksRunAFewAtATime(t *testing.T) {
+	th := newLoginThrottle()
+	var releases []func()
+	for range loginMaxChecks {
+		r, err := th.acquire(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		releases = append(releases, r)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	if _, err := th.acquire(ctx); err == nil {
+		t.Error("a fifth check ran while four were running")
+	}
+	releases[0]()
+	if r, err := th.acquire(t.Context()); err != nil {
+		t.Errorf("a freed slot was not usable: %v", err)
+	} else {
+		r()
+	}
 }

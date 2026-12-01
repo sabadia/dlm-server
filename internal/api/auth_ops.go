@@ -59,7 +59,7 @@ func (s *Server) registerAuth() {
 		Path:        "/v1/auth/token/rotate",
 		Summary:     "Replace the primary token",
 		Description: "Generates a new primary token, writes it to the daemon's token file and stops accepting the old one at once. The new token is in the answer " +
-			"and nowhere else in the API; a client keeps using it from now on. Named tokens are not affected. Needs an admin token.",
+			"and nowhere else in the API; a client keeps using it from now on. Named tokens are not affected. Needs an admin token, not a browser session (403 auth.token_required).",
 		Tags:   []string{tagAuth},
 		Errors: []int{http.StatusForbidden, http.StatusServiceUnavailable},
 	}, s.rotateToken)
@@ -79,7 +79,7 @@ func (s *Server) registerAuth() {
 		Method:        http.MethodPost,
 		Path:          "/v1/auth/tokens",
 		Summary:       "Create a named token",
-		Description:   "Creates a token with the scope admin or read (read-only) for a dashboard, a script or another device, and returns its secret once. Needs an admin token.",
+		Description:   "Creates a token with the scope admin or read (read-only) for a dashboard, a script or another device, and returns its secret once. Needs an admin token, not a browser session (403 auth.token_required).",
 		Tags:          []string{tagAuth},
 		DefaultStatus: http.StatusCreated,
 		Errors:        []int{http.StatusForbidden, http.StatusConflict, http.StatusUnprocessableEntity, http.StatusServiceUnavailable},
@@ -90,7 +90,7 @@ func (s *Server) registerAuth() {
 		Method:        http.MethodDelete,
 		Path:          "/v1/auth/tokens/{id}",
 		Summary:       "Revoke a named token",
-		Description:   "Revokes the token at once. Needs an admin token.",
+		Description:   "Revokes the token at once. Needs an admin token, not a browser session (403 auth.token_required).",
 		Tags:          []string{tagAuth},
 		DefaultStatus: http.StatusNoContent,
 		Errors:        []int{http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable},
@@ -105,13 +105,27 @@ func requireAdmin(ctx context.Context) error {
 	return nil
 }
 
+// requireAdminToken is requireAdmin for what hands out or takes away access to
+// the whole API (creating, rotating and revoking tokens): a browser session
+// may not do it. A session is a way into the web UI; if it could mint a token it
+// could use that token to remove or reset the password that guards it.
+func requireAdminToken(ctx context.Context) error {
+	if err := requireAdmin(ctx); err != nil {
+		return err
+	}
+	if p, _ := PrincipalOf(ctx); p.Web {
+		return newProblem(http.StatusForbidden, "this needs an API token, not a browser session").withCode("auth.token_required", nil)
+	}
+	return nil
+}
+
 func (s *Server) whoami(ctx context.Context, _ *struct{}) (*struct{ Body WhoAmI }, error) {
 	p, _ := PrincipalOf(ctx)
 	return &struct{ Body WhoAmI }{Body: WhoAmI{Name: p.Name, Scope: p.Scope, Primary: p.Primary, Local: Local(ctx), TLS: s.cfg.TLSEnabled()}}, nil
 }
 
 func (s *Server) rotateToken(ctx context.Context, _ *struct{}) (*struct{ Body CreatedToken }, error) {
-	if err := requireAdmin(ctx); err != nil {
+	if err := requireAdminToken(ctx); err != nil {
 		return nil, err
 	}
 	if s.tokenFile == "" {
@@ -147,7 +161,7 @@ func (s *Server) listTokens(ctx context.Context, _ *struct{}) (*struct{ Body Tok
 }
 
 func (s *Server) createToken(ctx context.Context, in *struct{ Body CreateTokenBody }) (*struct{ Body CreatedToken }, error) {
-	if err := requireAdmin(ctx); err != nil {
+	if err := requireAdminToken(ctx); err != nil {
 		return nil, err
 	}
 	if s.tokens == nil {
@@ -165,7 +179,7 @@ func (s *Server) deleteToken(ctx context.Context, in *struct {
 	ID string `path:"id" doc:"Token ID."`
 },
 ) (*struct{}, error) {
-	if err := requireAdmin(ctx); err != nil {
+	if err := requireAdminToken(ctx); err != nil {
 		return nil, err
 	}
 	if s.tokens == nil {

@@ -143,8 +143,10 @@ authentication. What is protected, and how:
   "This machine" is decided strictly (`TrulyLocal`): a loopback connection, a loopback
   `Host` header (so a DNS-rebinding page cannot pass) and no `Forwarded`,
   `X-Forwarded-*` or `X-Real-IP` header (so a reverse proxy that sends them cannot make a
-  remote visitor look local). A proxy on this machine that sends no such header still
-  looks local, so set a password before putting a proxy in front.
+  remote visitor look local; `Via`, `X-Forwarded-Port`, `CF-Connecting-IP` and `True-Client-IP` count too). A
+  proxy on this machine that adds none of them, or a tunnel that rewrites `Host` to `localhost`, still
+  looks local to the daemon and would let its visitors in with no password: set a password before putting
+  one in front, and do not expose a daemon with no password through one.
 - **Password.** Stored as an argon2id hash in `config.yaml` (mode 0600) under
   `server.web_auth`; never returned (`***`) and never written through `PATCH /v1/config`.
   A new password takes effect at once and ends the other sessions. Removing it needs an
@@ -153,9 +155,16 @@ authentication. What is protected, and how:
   when the daemon serves TLS). Only the SHA-256 of its secret is stored. A session ends
   after 7 days without use, and at the latest 30 days after sign-in; at most 50 exist.
   Cookie requests from another site are refused by the cross-origin check.
-- **Guessing.** After five wrong sign-ins from one address, each further wrong attempt
-  doubles the wait (up to 15 minutes; `429` with `Retry-After`). A wrong username costs as
-  much time as a wrong password.
+- **Guessing.** After five wrong sign-ins from one address (an IPv6 address stands for its /64), each
+  further wrong attempt doubles the wait (up to 15 minutes; `429` with `Retry-After`). The table of
+  addresses is bounded and drops the quietest when full, never switching the throttle off. At most four
+  password checks run at once (each takes 64 MiB), the rest queue, and a request that was let through
+  together with others is checked again once it holds a slot. A wrong username costs as much time as a wrong
+  password.
+- **A browser session is not a token.** It may use the API as an admin does, except to create, rotate or
+  revoke tokens, to remove the password, or to change it without the current one (which is itself throttled):
+  a session that could mint a token could use it to undo the password that guards it. A read-only token may
+  not download file contents (`/content`) any more than it may export cookies.
 - **Downloaded files.** `GET /v1/tasks/{id}/content` always answers an attachment of type
   `application/octet-stream` with `nosniff` and `Content-Security-Policy: sandbox`:
   the UI and the API share one origin, so a downloaded page must never be shown. The path
@@ -176,3 +185,14 @@ authentication. What is protected, and how:
 The last row is enforced: a test fails when an OpenAPI operation has no CLI command.
 `docs/CLI.md` and `docs/openapi.json` are generated (`make docs`) and tested to be
 current.
+
+### Accepted, on review
+
+An independent review of the web sign-in found these, which were weighed and left as they are:
+
+- **An admin can point a completed task at any file** (`PATCH /v1/tasks/{id}` may change `dir` and `name` of a
+  completed task, deliberately, so it can be restarted elsewhere) and then download it. An admin token can
+  already run any command through post-actions, so this adds nothing a holder of one cannot do; what it must
+  not allow is a read-only token or a browser session minting an admin token, which is closed.
+- A login in flight while the password changes can finish just after the other sessions were ended; it holds a
+  session for the old password until it idles out. The window is the length of one password check.

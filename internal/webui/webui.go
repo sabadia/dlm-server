@@ -153,7 +153,9 @@ func (h *Handler) load(name string) *entry {
 		}
 	}
 	e := h.read(name)
-	if h.cache {
+	// Only what exists is kept: a request for a name that does not would
+	// otherwise add one entry per made-up path, without limit.
+	if h.cache && e != nil {
 		h.mu.Lock()
 		h.entries[name] = e
 		h.mu.Unlock()
