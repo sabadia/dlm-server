@@ -1481,6 +1481,34 @@ dlm task export [flags]
       --status strings   only tasks in this status (repeatable or comma-separated)
 ```
 
+### dlm task fetch
+
+Copy a finished file from the daemon to this machine
+
+#### Synopsis
+
+Download a file of a completed task over the API, for a daemon on another machine whose download directory you cannot reach. A task that is a folder of files (a torrent) needs --file with the index shown by `dlm task files`. The file is saved under the name the daemon gives it, in the current directory unless --to names a file or an existing directory; --to - writes it to stdout. An existing file is not replaced without --force. The file is written to NAME.part first and renamed when complete, so an interrupted fetch leaves no half-file under its real name.
+
+```
+dlm task fetch ID [flags]
+```
+
+#### Examples
+
+```
+  dlm task fetch 01HZX…
+  dlm task fetch 01HZX… --file 3 --to ~/Downloads
+  dlm task fetch 01HZX… --to - | tar -x
+```
+
+#### Options
+
+```
+      --file int    index of the file, for a task that is a folder of files (default -1)
+      --force       replace an existing file
+      --to string   a file name, a directory to save into, or - for stdout (default: the current directory)
+```
+
 ### dlm task files
 
 List a task's files or choose which are downloaded

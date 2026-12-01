@@ -102,6 +102,7 @@ Every REST API operation has a command; `dlm --help` and `dlm COMMAND --help` pr
 | [`dlm task cleanup`](#dlm-task-cleanup) | Remove old completed downloads |
 | [`dlm task expand`](#dlm-task-expand) | Show the URLs a pattern with ranges stands for |
 | [`dlm task export`](#dlm-task-export) | Write tasks as a list (JSON, URL list or aria2 input file) |
+| [`dlm task fetch`](#dlm-task-fetch) | Copy a finished file from the daemon to this machine |
 | [`dlm task files`](#dlm-task-files) | List a task's files or choose which are downloaded |
 | [`dlm task get`](#dlm-task-get) | Show a task |
 | [`dlm task import`](#dlm-task-import) | Add the downloads of a list (JSON, URL list or aria2 input file) |
@@ -4283,6 +4284,7 @@ dlm task [flags]
 * [dlm task cleanup](#dlm-task-cleanup)	 - Remove old completed downloads
 * [dlm task expand](#dlm-task-expand)	 - Show the URLs a pattern with ranges stands for
 * [dlm task export](#dlm-task-export)	 - Write tasks as a list (JSON, URL list or aria2 input file)
+* [dlm task fetch](#dlm-task-fetch)	 - Copy a finished file from the daemon to this machine
 * [dlm task files](#dlm-task-files)	 - List a task's files or choose which are downloaded
 * [dlm task get](#dlm-task-get)	 - Show a task
 * [dlm task import](#dlm-task-import)	 - Add the downloads of a list (JSON, URL list or aria2 input file)
@@ -4565,6 +4567,61 @@ dlm task export [flags]
       --queue string     only tasks of this queue ID
       --search string    only tasks whose name or URL contains this text
       --status strings   only tasks in this status (repeatable or comma-separated)
+```
+
+### Options inherited from parent commands
+
+```
+      --address string      listen address host:port (default "127.0.0.1:17171")
+      --allow-remote        allow binding a non-loopback address (requires TLS)
+      --cache-dir string    cache directory
+      --config string       path to a YAML config file (env DLM_CONFIG)
+      --config-dir string   configuration directory
+      --data-dir string     data directory (database, state)
+      --home string         place all dlm directories below this directory (portable mode)
+      --log-dir string      log directory
+      --log-format string   log format: json, text (default "json")
+      --log-level string    log level: debug, info, warn, error (default "info")
+      --log-stderr          also write logs to stderr
+  -o, --output string       output format: table, json, yaml (default "table")
+      --server string       API base URL (default: derived from --address)
+      --tls-cert string     TLS certificate file
+      --tls-key string      TLS private key file
+      --token string        API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm task](#dlm-task)	 - Manage download tasks
+
+
+## dlm task fetch
+
+Copy a finished file from the daemon to this machine
+
+### Synopsis
+
+Download a file of a completed task over the API, for a daemon on another machine whose download directory you cannot reach. A task that is a folder of files (a torrent) needs --file with the index shown by `dlm task files`. The file is saved under the name the daemon gives it, in the current directory unless --to names a file or an existing directory; --to - writes it to stdout. An existing file is not replaced without --force. The file is written to NAME.part first and renamed when complete, so an interrupted fetch leaves no half-file under its real name.
+
+```
+dlm task fetch ID [flags]
+```
+
+### Examples
+
+```
+  dlm task fetch 01HZX…
+  dlm task fetch 01HZX… --file 3 --to ~/Downloads
+  dlm task fetch 01HZX… --to - | tar -x
+```
+
+### Options
+
+```
+      --file int    index of the file, for a task that is a folder of files (default -1)
+      --force       replace an existing file
+  -h, --help        help for fetch
+      --to string   a file name, a directory to save into, or - for stdout (default: the current directory)
 ```
 
 ### Options inherited from parent commands

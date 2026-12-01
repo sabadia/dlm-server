@@ -6,6 +6,9 @@ project_name: dlm
 
 before:
   hooks:
+    # The web UI the daemon serves, embedded in the binary (a no-op while
+    # packaging/web-version is "none").
+    - sh tools/fetch_web.sh
     # Shell completions and the versioned OpenAPI document, built from this
     # very commit (the document carries the release version).
     - sh -c 'rm -rf completions release-assets && mkdir -p completions release-assets'

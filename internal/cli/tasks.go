@@ -222,6 +222,7 @@ func (a *app) newTaskCommand() *cobra.Command {
 		a.newTaskExpandCommand(),
 		a.newTaskCleanupCommand(),
 		a.newTaskFilesCommand(),
+		a.newTaskFetchCommand(),
 		a.newTaskTorrentCommand(),
 		a.newTaskRemoveCommand(),
 		a.newTaskSettingsCommand(),

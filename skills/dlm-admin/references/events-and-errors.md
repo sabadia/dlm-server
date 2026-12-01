@@ -49,7 +49,7 @@ New codes may appear, and generated ones follow the pattern `<entity>.not_found`
 | Auth | 401 for a missing token; `auth.admin_required`, `auth.read_only`, `auth.extension_scope` (403); `rate_limited` (429, extension tokens) |
 | Web sign-in | `auth.invalid_credentials` (401), `auth.password_required` (403: no password is set and the request is not from this machine), `auth.too_many_attempts` (429 with `Retry-After`), `auth.wrong_password`, `auth.token_required` (403: removing the password needs a token, not a browser session), `auth.invalid_username` and `auth.weak_password` (422), `auth.session_not_found` (404) |
 | Tasks | `task.not_found`, `task.duplicate`, `task.invalid_state`, `task.invalid_transition`, `task.state_changed`, `task.locked`, `task.file_exists`, `task.not_seeding` |
-| Task files | `task.files_locked`, `task.no_files`, `task.no_file_selected`, `task.unknown_file`, `task.no_torrent`, `torrent.not_a_torrent` |
+| Task files | `task.files_locked`, `task.no_files`, `task.no_file_selected`, `task.unknown_file`, `task.file_required` (a folder task needs `--file`), `task.not_completed` (409: only a completed task can be fetched), `task.file_missing` (404: the file was moved or deleted), `task.no_torrent`, `torrent.not_a_torrent` |
 | Queues | `queue.not_found`, `queue.name_taken`, `queue.not_empty` |
 | Settings | `settings.invalid`, `settings.changed` (412) |
 | Config | `config.unknown_key`, `config.read_only`, `config.bad_value`, `config.invalid` |

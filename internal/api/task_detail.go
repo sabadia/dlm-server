@@ -2,9 +2,11 @@ package api
 
 import (
 	"context"
+	"mime"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"github.com/sabadia/dlm-server/internal/domain"
 )
@@ -44,6 +46,24 @@ func (s *Server) registerTaskDetail() {
 	}, s.updateTaskFiles)
 
 	Register(s, huma.Operation{
+		OperationID: "download-task-file",
+		Method:      http.MethodGet,
+		Path:        "/v1/tasks/{id}/content",
+		Summary:     "Download a finished file",
+		Description: "Streams a file of a completed task to the client, with Range support so an interrupted download can resume. " +
+			"A task that is one file needs no file index; a task that is a folder (a torrent) needs the index of the file wanted, or has exactly one. " +
+			"The answer is always an attachment of type application/octet-stream, so a browser saves it and never renders it. " +
+			"409 task.not_completed while the task is not done; 404 task.file_missing when the file was moved or deleted; 422 task.file_required or task.unknown_file. " +
+			"Not available to a browser-extension token.",
+		Tags: []string{tagTasks},
+		Responses: map[string]*huma.Response{
+			"200": {Description: "The file.", Content: map[string]*huma.MediaType{"application/octet-stream": {Schema: &huma.Schema{Type: "string", Format: "binary"}}}},
+			"206": {Description: "The byte range asked for with a Range header.", Content: map[string]*huma.MediaType{"application/octet-stream": {Schema: &huma.Schema{Type: "string", Format: "binary"}}}},
+		},
+		Errors: []int{http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity, http.StatusRequestedRangeNotSatisfiable, http.StatusServiceUnavailable},
+	}, s.downloadTaskFile)
+
+	Register(s, huma.Operation{
 		OperationID: "get-task-torrent",
 		Method:      http.MethodGet,
 		Path:        "/v1/tasks/{id}/torrent",
@@ -54,6 +74,43 @@ func (s *Server) registerTaskDetail() {
 		Tags:   []string{tagTasks},
 		Errors: []int{http.StatusNotFound, http.StatusServiceUnavailable},
 	}, s.getTaskTorrent)
+}
+
+// taskContentInput is the request of download-task-file.
+type taskContentInput struct {
+	ID   string `path:"id" doc:"Task ID."`
+	File int    `query:"file" minimum:"-1" default:"-1" doc:"Index of the file to download, for a task that is a folder of files (-1: not given, for a task that is one file)."`
+}
+
+func (s *Server) downloadTaskFile(ctx context.Context, in *taskContentInput) (*huma.StreamResponse, error) {
+	if s.tasks == nil {
+		return nil, errServicesUnavailable()
+	}
+	var file *int
+	if in.File >= 0 {
+		file = &in.File
+	}
+	cf, err := s.tasks.OpenContent(ctx, in.ID, file)
+	if err != nil {
+		return nil, s.fail(ctx, "download-task-file", err, locBody)
+	}
+	return &huma.StreamResponse{Body: func(hc huma.Context) {
+		defer cf.File.Close() //nolint:errcheck // read-only file
+		r, w := humago.Unwrap(hc)
+		h := w.Header()
+		// Whatever the file is, it is saved and never shown: this origin also
+		// holds the web UI and its session, so a downloaded page must not run.
+		h.Set("Content-Type", "application/octet-stream")
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("Content-Security-Policy", "sandbox")
+		h.Set("Cache-Control", "private, no-cache")
+		disposition := mime.FormatMediaType("attachment", map[string]string{"filename": cf.Name})
+		if disposition == "" {
+			disposition = "attachment"
+		}
+		h.Set("Content-Disposition", disposition)
+		http.ServeContent(w, r, cf.Name, cf.ModTime, cf.File)
+	}}, nil
 }
 
 func (s *Server) listTaskSegments(ctx context.Context, in *taskPathInput) (*struct{ Body SegmentList }, error) {

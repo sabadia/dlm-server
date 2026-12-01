@@ -43,6 +43,9 @@ func (s *Server) buildHandler() (http.Handler, error) {
 	}))
 
 	var h http.Handler = s.mux
+	if s.ui != nil {
+		h = s.routeUI(h)
+	}
 	h = s.authMiddleware(h)
 	h = bodyLimitMiddleware(h, MaxBodyBytes)
 	h = csrf.Handler(h)

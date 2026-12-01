@@ -15020,6 +15020,137 @@
         ]
       }
     },
+    "/v1/tasks/{id}/content": {
+      "get": {
+        "description": "Streams a file of a completed task to the client, with Range support so an interrupted download can resume. A task that is one file needs no file index; a task that is a folder (a torrent) needs the index of the file wanted, or has exactly one. The answer is always an attachment of type application/octet-stream, so a browser saves it and never renders it. 409 task.not_completed while the task is not done; 404 task.file_missing when the file was moved or deleted; 422 task.file_required or task.unknown_file. Not available to a browser-extension token.",
+        "operationId": "download-task-file",
+        "parameters": [
+          {
+            "description": "Task ID.",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Task ID.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Index of the file to download, for a task that is a folder of files (-1: not given, for a task that is one file).",
+            "explode": false,
+            "in": "query",
+            "name": "file",
+            "schema": {
+              "default": -1,
+              "description": "Index of the file to download, for a task that is a folder of files (-1: not given, for a task that is one file).",
+              "format": "int64",
+              "minimum": -1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The file."
+          },
+          "206": {
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The byte range asked for with a Range header."
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "416": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requested Range Not Satisfiable"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Download a finished file",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/v1/tasks/{id}/files": {
       "patch": {
         "description": "Changes which files of a multi-file task (a torrent) are downloaded, also after it was created. The task's size follows the selection and the next run downloads exactly the selected files; files already downloaded and no longer selected stay on disk. Active and completed tasks cannot change (409 task.files_locked: pause the task first, restart a completed one); an unknown index or an empty selection is 422.",

@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
@@ -53,6 +54,9 @@ type Deps struct {
 	// Tokens holds the named tokens (admin or read-only); nil means there are
 	// none and the token operations answer 503.
 	Tokens *auth.Registry
+	// WebUI is the built web UI to serve at "/". Nil uses server.web_dir, or
+	// the copy built into the binary; server.web_ui=false turns it off.
+	WebUI fs.FS
 	// Pairings holds the pending browser-extension pairings; nil makes the
 	// pairing operations answer 503.
 	Pairings *auth.Pairings
@@ -122,6 +126,7 @@ type Server struct {
 	tokens    *auth.Registry
 	pairings  *auth.Pairings
 	sessions  *auth.Sessions
+	ui        http.Handler // the web UI; nil when it is off
 	webCreds  atomic.Pointer[webCredentials]
 	login     *loginThrottle
 	dummyHash func() string
@@ -229,6 +234,9 @@ func New(cfg *config.Config, deps Deps) (*Server, error) {
 	tok := []byte(deps.Token)
 	s.token.Store(&tok)
 	s.webCreds.Store(credentialsOf(cfg.Server.WebAuth))
+	if s.ui, err = newWebUI(cfg, deps.WebUI, log); err != nil {
+		return nil, err
+	}
 	useProblemModel()
 	s.api = humago.New(s.mux, humaConfig(version))
 

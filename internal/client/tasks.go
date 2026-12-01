@@ -3,6 +3,9 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -241,4 +244,37 @@ func (c *Client) RestartTasks(ctx context.Context, sel TaskSelection) ([]BatchIt
 // RefreshTasks calls refresh-tasks (POST /v1/tasks/refresh).
 func (c *Client) RefreshTasks(ctx context.Context, sel TaskSelection) ([]BatchItem, error) {
 	return c.bulk(ctx, "/v1/tasks/refresh", sel)
+}
+
+// DownloadTaskFile calls download-task-file (GET /v1/tasks/{id}/content) and
+// copies the file to w. file is the index of the file of a task that is a
+// folder of files; -1 leaves it out, for a task that is one file. It returns
+// the name the daemon gives the file and the bytes copied. The request has no
+// overall timeout: a big file takes as long as it takes, bounded by ctx.
+func (c *Client) DownloadTaskFile(ctx context.Context, id string, file int, w io.Writer) (name string, n int64, err error) {
+	path := "/v1/tasks/" + url.PathEscape(id) + "/content"
+	if file >= 0 {
+		path += "?file=" + strconv.Itoa(file)
+	}
+	req, err := c.newRequest(ctx, http.MethodGet, path, nil)
+	if err != nil {
+		return "", 0, err
+	}
+	req.Header.Set("Accept", "application/octet-stream, application/problem+json")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return "", 0, c.transportError(http.MethodGet, path, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return "", 0, decodeError(resp)
+	}
+	if _, params, perr := mime.ParseMediaType(resp.Header.Get("Content-Disposition")); perr == nil {
+		name = params["filename"]
+	}
+	n, err = io.Copy(w, resp.Body)
+	if err != nil {
+		return name, n, fmt.Errorf("client: download %s: %w", path, err)
+	}
+	return name, n, nil
 }

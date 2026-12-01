@@ -4,9 +4,14 @@ BINARY  ?= dlm
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X main.version=$(VERSION)
 
-.PHONY: all build generate generate-check docs fmt lint vet test race vuln tidy cross snapshot openapi clean
+.PHONY: all build web generate generate-check docs fmt lint vet test race vuln tidy cross snapshot openapi clean
 
 all: fmt lint test build
+
+# Fetch the pinned web UI (packaging/web-version) so `make build` embeds it;
+# with the pin at "none" the binary serves a placeholder page instead.
+web:
+	sh tools/fetch_web.sh
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o bin/$(BINARY) ./cmd/dlm
