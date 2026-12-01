@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/sabadia/dlm-server/internal/platform"
+	"github.com/sabadia/dlm-server/internal/webauth"
 )
 
 // AppName is used for directory names, the environment prefix and logs.
@@ -73,7 +74,27 @@ type ServerConfig struct {
 	// GET /v1/fs/browse (and read the free space of). Empty turns browsing
 	// off, which is the safe default for a daemon others can reach.
 	FSRoots []string `koanf:"fs_roots"`
+	// WebUI serves the browser UI at "/". On by default; the UI itself only
+	// needs a password once the daemon is reachable from other machines.
+	WebUI bool `koanf:"web_ui"`
+	// WebDir, when set, serves the browser UI from this directory instead of
+	// the copy built into the binary (for developing the UI).
+	WebDir string `koanf:"web_dir"`
+	// WebAuth is the username and password for signing in from a browser.
+	WebAuth WebAuthConfig `koanf:"web_auth"`
 }
+
+// WebAuthConfig is the sign-in a browser uses. Both are empty until one is set
+// with `dlm web password set`; they are always set or cleared together, and
+// only that command (or the API behind it) writes them.
+type WebAuthConfig struct {
+	Username string `koanf:"username"`
+	// PasswordHash is an argon2id hash (PHC string), never the password.
+	PasswordHash string `koanf:"password_hash"`
+}
+
+// Set reports whether a username and password are configured.
+func (w WebAuthConfig) Set() bool { return w.Username != "" && w.PasswordHash != "" }
 
 // PathsConfig holds the directories used by the daemon. Empty values are
 // filled with OS-appropriate defaults by Load.
@@ -211,6 +232,7 @@ func Default() Config {
 		Server: ServerConfig{
 			Address:         DefaultAddress,
 			ShutdownTimeout: 10 * time.Second,
+			WebUI:           true,
 		},
 		Log: LogConfig{
 			Level:      "info",
@@ -327,12 +349,26 @@ func (c *Config) Validate() error {
 		} else if n, perr := strconv.Atoi(port); perr != nil || n < 0 || n > 65535 {
 			errs = append(errs, fmt.Errorf("server.address %q: the port %q is not a number from 0 to 65535", c.Server.Address, port))
 		}
+		// A remote bind needs TLS but not a web password: the bearer token alone
+		// is enough for the CLI, the desktop app and the extension. The password
+		// gates only the browser UI, which the server withholds from other
+		// machines until one is set.
 		if !isLoopbackHost(host) {
 			if !c.Server.AllowRemote {
 				errs = append(errs, fmt.Errorf("server.address %q is not a loopback address; set server.allow_remote to bind it", c.Server.Address))
 			} else if !c.TLSEnabled() {
 				errs = append(errs, errors.New("server.allow_remote requires server.tls_cert and server.tls_key"))
 			}
+		}
+	}
+	if (c.Server.WebAuth.Username == "") != (c.Server.WebAuth.PasswordHash == "") {
+		errs = append(errs, errors.New("server.web_auth.username and server.web_auth.password_hash must be set together; use `dlm web password set`"))
+	} else if c.Server.WebAuth.Set() {
+		if err := webauth.CheckUsername(c.Server.WebAuth.Username); err != nil {
+			errs = append(errs, fmt.Errorf("server.web_auth.username: %w", err))
+		}
+		if !webauth.ValidHash(c.Server.WebAuth.PasswordHash) {
+			errs = append(errs, errors.New("server.web_auth.password_hash is not an argon2id hash; set it with `dlm web password set`"))
 		}
 	}
 	if (c.Server.TLSCert == "") != (c.Server.TLSKey == "") {
