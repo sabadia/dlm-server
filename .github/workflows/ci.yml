@@ -55,6 +55,57 @@ jobs:
       - name: tools/fetch_web.sh against a local fake release
         run: sh tools/fetch_web_test.sh
 
+  installer:
+    name: installer (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: shellcheck
+        if: runner.os != 'Windows'
+        run: shellcheck -s sh scripts/install.sh scripts/install_test.sh
+      - name: install.sh against a fake release
+        if: runner.os != 'Windows'
+        run: sh scripts/install_test.sh
+      - name: install.sh under busybox ash (Alpine)
+        if: runner.os == 'Linux'
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:3 sh -c 'apk add --no-cache zip tar >/dev/null && sh scripts/install_test.sh'
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path scripts -Recurse -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+      - name: install.ps1 against a fake release
+        shell: pwsh
+        run: ./scripts/install_test.ps1
+      - name: install.sh from the live release, then uninstall (isolated HOME)
+        if: runner.os != 'Windows'
+        run: |
+          export HOME="$RUNNER_TEMP/home" DLM_INSTALL_DETECT=0
+          mkdir -p "$HOME"
+          sh scripts/install.sh install cli
+          "$HOME/.local/bin/dlm" version
+          sh scripts/install.sh uninstall cli --purge --yes
+          test ! -e "$HOME/.local/bin/dlm"
+      - name: install.ps1 from the live release, then uninstall (isolated profile)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $h = Join-Path $env:RUNNER_TEMP 'home'
+          New-Item -ItemType Directory -Force -Path $h | Out-Null
+          $env:LOCALAPPDATA = Join-Path $h 'Local'; $env:APPDATA = Join-Path $h 'Roaming'
+          $env:DLM_INSTALL_STATE = Join-Path $h 'installer.state'; $env:DLM_INSTALL_DETECT = '0'
+          ./scripts/install.ps1 install cli
+          & (Join-Path $env:LOCALAPPDATA 'Programs\dlm\dlm.exe') version
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          ./scripts/install.ps1 uninstall cli --purge --yes
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\dlm\dlm.exe')) { exit 1 }
+
   generate:
     name: generate
     runs-on: ubuntu-latest

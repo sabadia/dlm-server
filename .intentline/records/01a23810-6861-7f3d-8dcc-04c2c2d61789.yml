@@ -1,0 +1,41 @@
+schema_version: 1
+id: 01a23810-6861-7f3d-8dcc-04c2c2d61789
+status: draft
+created_at: '2026-12-02T18:42:09Z'
+updated_at: '2026-12-02T18:42:09Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P16.1-P16.5: one standalone installer (install.sh + install.ps1) that installs, updates and uninstalls every dlm kind (cli, web, app, browser extension) on any platform, runnable via curl/wget/irm'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: scripts/install.sh
+  start_line: null
+  end_line: null
+- path: scripts/install.ps1
+  start_line: null
+  end_line: null
+- path: scripts/install_test.sh
+  start_line: null
+  end_line: null
+- path: scripts/install_test.ps1
+  start_line: null
+  end_line: null
+- path: .github/workflows/ci.yml
+  start_line: null
+  end_line: null
+- path: docs/INSTALL.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

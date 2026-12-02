@@ -356,6 +356,16 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 - [x] P15.5 (#193) Docs and release — README, ARCHITECTURE security model, API.md, RELEASING.md, skills; v0.9.0
 - [x] P15.6 (#194) Embed the real UI — `packaging/web-version` pins dlm-app v0.6.0 (6 MB archive, checksum-verified by `tools/fetch_web.sh`); the binary serves it with no `web_dir`; v0.9.1 also carries the sign-in hardening from an independent review
 
+### Phase 16: Universal installer (requested: one way to install every dlm part on any platform)
+
+`scripts/install.sh` (macOS, Linux, WSL) and `scripts/install.ps1` (Windows) install, update, uninstall and report on `cli`, `web`, `app` and `extension` straight from the three repos' GitHub releases. Docs: `docs/INSTALL.md`.
+
+- [x] P16.1 (#198) POSIX `install.sh` core — platform detection, https-only download (curl/wget/fetch), latest tag from the redirect (no API limit), SHA-256 check of every download, receipt (`installer.state`), package-manager aware update/uninstall (brew, deb, rpm)
+- [x] P16.2 (#199) Kinds — cli, web (service + web UI address), app (dmg / user-local Linux tarball / `--system` deb/rpm), extension (Firefox xpi, Chromium unpacked, Safari app, native host registration), `--purge`, `--dry-run`
+- [x] P16.3 (#200) `install.ps1` — same commands and receipt; zip to `%LOCALAPPDATA%\Programs\dlm` and user PATH, Inno Setup silent install/uninstall, scoop/winget for the cli
+- [x] P16.4 (#201) Tests and CI — `install_test.sh` / `install_test.ps1` against a fake release; CI lints (shellcheck, PSScriptAnalyzer), runs both on three OSes plus busybox, and installs from the live release
+- [x] P16.5 (#202) Docs and release — README, `docs/INSTALL.md`, scripts attached to every release (`release.extra_files`)
+
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.
 - **Integration tests:** `httptest` servers covering ranges, no-range, 200-on-range, `Retry-After`/429, slow/dying connections, expiring signed URLs (refresh), cookie-gated files, Content-Disposition edge cases. Local HLS/DASH fixtures, a local FTP server, a local BT swarm with two in-process clients.

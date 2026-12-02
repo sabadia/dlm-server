@@ -30,8 +30,14 @@ Chromium/Firefox extension are built on the same API.
 
 ## Install
 
-Download an archive, `.deb` or `.rpm` from the
-[releases](https://github.com/sabadia/dlm-server/releases) page, or:
+One script installs, updates and removes everything (cli, web, desktop app, browser extension):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sabadia/dlm-server/main/scripts/install.sh | sh -s -- install web     # macOS, Linux
+irm https://raw.githubusercontent.com/sabadia/dlm-server/main/scripts/install.ps1 | iex                          # Windows
+```
+
+Kinds, flags and what goes where: [docs/INSTALL.md](docs/INSTALL.md). Or use a package manager:
 
 ```sh
 brew install sabadia/tap/dlm          # macOS, Linux
@@ -39,7 +45,9 @@ scoop bucket add sabadia https://github.com/sabadia/scoop-bucket && scoop instal
 winget install sabadia.dlm
 ```
 
-Or build it (Go 1.27+, no cgo): `make build` puts the binary in `bin/dlm`.
+Or download an archive, `.deb` or `.rpm` from the
+[releases](https://github.com/sabadia/dlm-server/releases) page, or build it (Go 1.27+, no cgo): `make build`
+puts the binary in `bin/dlm`.
 
 ## Quick start
 
