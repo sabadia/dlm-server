@@ -173,12 +173,8 @@ api_get() {
 	fi
 }
 
-final_url() { # the URL a redirect chain ends at, without the GitHub API (no rate limit)
-	if have curl; then
-		curl -fsSIL -o /dev/null -w '%{url_effective}' "$1"
-	else
-		wget -q --max-redirect=0 -S -O /dev/null "$1" 2>&1 | sed -n 's/^ *[Ll]ocation: *//p' | head -n 1 | tr -d '\r'
-	fi
+final_url() { # the URL a redirect chain ends at, without the GitHub API (no rate limit); curl only
+	curl -fsSIL -o /dev/null -w '%{url_effective}' "$1"
 }
 
 latest_tag() { # latest_tag REPO -> a tag such as v0.9.1
@@ -192,8 +188,11 @@ latest_tag() { # latest_tag REPO -> a tag such as v0.9.1
 	*)
 		if [ "$CHANNEL" = beta ]; then
 			tag=$(api_get "https://api.github.com/repos/$1/releases" | sed -n 's/.*"tag_name"[^"]*"\([^"]*\)".*/\1/p' | head -n 1)
-		else
+		elif have curl; then
 			tag=$(final_url "$BASE_URL/$1/releases/latest" | sed -n 's|.*/tag/||p')
+		else
+			# wget (notably busybox's) cannot stop at a redirect, so ask the API instead.
+			tag=$(api_get "https://api.github.com/repos/$1/releases/latest" | sed -n 's/.*"tag_name"[^"]*"\([^"]*\)".*/\1/p' | head -n 1)
 		fi
 		;;
 	esac

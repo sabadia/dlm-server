@@ -65,14 +65,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: shellcheck
-        if: runner.os != 'Windows'
+        if: runner.os == 'Linux'
         run: shellcheck -s sh scripts/install.sh scripts/install_test.sh
       - name: install.sh against a fake release
         if: runner.os != 'Windows'
         run: sh scripts/install_test.sh
       - name: install.sh under busybox ash (Alpine)
         if: runner.os == 'Linux'
-        run: docker run --rm -v "$PWD:/w" -w /w alpine:3 sh -c 'apk add --no-cache zip tar >/dev/null && sh scripts/install_test.sh'
+        run: docker run --rm -v "$PWD:/w" -w /w alpine:3 sh -c 'apk add --no-cache zip tar curl >/dev/null && sh scripts/install_test.sh'
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |
@@ -105,6 +105,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           ./scripts/install.ps1 uninstall cli --purge --yes
           if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\dlm\dlm.exe')) { exit 1 }
+          exit 0   # dlm's own non-zero exit codes (daemon not running) must not leak out
 
   generate:
     name: generate
