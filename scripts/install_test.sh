@@ -54,9 +54,10 @@ build_release() { # build_release SERVER-VER APP-VER EXT-VER
 	rm -rf "$rel" "$work/stage"
 	mk sabadia/dlm-server "v$sv"
 	d="$rel/sabadia/dlm-server/releases/download/v$sv"
-	mkdir -p "$work/stage/cli"
+	mkdir -p "$work/stage/cli/completions"
 	stub "$work/stage/cli/dlm" "$sv"
-	tar -czf "$d/dlm_${sv}_linux_amd64.tar.gz" -C "$work/stage/cli" dlm
+	for c in dlm.bash _dlm dlm.fish; do echo "# $c" >"$work/stage/cli/completions/$c"; done
+	tar -czf "$d/dlm_${sv}_linux_amd64.tar.gz" -C "$work/stage/cli" dlm completions
 	sums "$d" "dlm_${sv}_checksums.txt" "dlm_${sv}_linux_amd64.tar.gz"
 
 	mk sabadia/dlm-app "v$av"
@@ -101,6 +102,8 @@ check "install cli exits 0" $?
 check "cli binary is in ~/.local/bin" $?
 has "$HOME/.config/dlm/installer.state" "cli.version=9.9.9"
 check "receipt records the version" $?
+[ -f "$HOME/.local/share/bash-completion/completions/dlm" ] && [ -f "$HOME/.local/share/zsh/site-functions/_dlm" ] && [ -f "$HOME/.config/fish/completions/dlm.fish" ]
+check "shell completions are installed" $?
 
 # idempotent
 run install cli
@@ -177,6 +180,8 @@ has "$HOME/calls.log" "service uninstall"
 check "uninstall removes the login service" $?
 has "$HOME/calls.log" "native-host uninstall"
 check "uninstall removes the native host" $?
+[ ! -e "$HOME/.local/share/bash-completion/completions/dlm" ] && [ ! -e "$HOME/.local/share/zsh/site-functions/_dlm" ] && [ ! -e "$HOME/.config/fish/completions/dlm.fish" ]
+check "uninstall removes the completions" $?
 [ ! -e "$HOME/.local/bin/dlm" ] && [ ! -e "$HOME/.local/opt/dlm" ] && [ ! -e "$HOME/.local/share/dlm/extension" ] &&
 	[ ! -e "$HOME/.local/share/applications/io.github.sabadia.dlm.desktop" ] && [ ! -L "$HOME/.local/bin/dlm-app" ]
 check "uninstall leaves no files behind" $?

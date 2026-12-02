@@ -319,6 +319,32 @@ dlm_cmd() { # the dlm to talk to: the one we installed, else the one on PATH
 	if [ -x "${p:-/nonexistent}" ]; then printf '%s' "$p"; elif [ "$DETECT" = 1 ]; then command -v dlm || true; fi
 }
 
+# install_completions: shell completions from the archive (bash, zsh, fish), recorded so uninstall removes them.
+install_completions() {
+	local src=$TMP/cli/completions base fishdir
+	[ -d "$src" ] || return 0
+	if [ "$SYSTEM" = 1 ]; then
+		base=/usr/local/share
+		fishdir=$base/fish/vendor_completions.d
+	else
+		base=${XDG_DATA_HOME:-$HOME/.local/share}
+		fishdir=${XDG_CONFIG_HOME:-$HOME/.config}/fish/completions
+	fi
+	if [ -f "$src/dlm.bash" ]; then
+		$SUDO mkdir -p "$base/bash-completion/completions" && $SUDO cp "$src/dlm.bash" "$base/bash-completion/completions/dlm"
+		state_set cli.comp.bash "$base/bash-completion/completions/dlm"
+	fi
+	if [ -f "$src/_dlm" ]; then
+		$SUDO mkdir -p "$base/zsh/site-functions" && $SUDO cp "$src/_dlm" "$base/zsh/site-functions/_dlm"
+		state_set cli.comp.zsh "$base/zsh/site-functions/_dlm"
+		say "  zsh completions: add $base/zsh/site-functions to your fpath (before compinit) to use them"
+	fi
+	if [ -f "$src/dlm.fish" ]; then
+		$SUDO mkdir -p "$fishdir" && $SUDO cp "$src/dlm.fish" "$fishdir/dlm.fish"
+		state_set cli.comp.fish "$fishdir/dlm.fish"
+	fi
+}
+
 path_hint() {
 	case ":$PATH:" in *":$BIN_DIR:"*) ;; *) say "  note: add $BIN_DIR to your PATH, e.g.  export PATH=\"$BIN_DIR:\$PATH\"" ;; esac
 }
@@ -363,6 +389,7 @@ do_cli() { # do_cli ACTION: install or update
 		$SUDO chmod 755 "$BIN_DIR/dlm.new"
 		$SUDO mv "$BIN_DIR/dlm.new" "$BIN_DIR/dlm"
 		state_set cli.path "$BIN_DIR/dlm"
+		install_completions
 		path_hint
 		;;
 	*) die "unknown method for cli: $method" ;;
@@ -601,7 +628,12 @@ undo_cli() {
 	case $method in
 	brew) brew uninstall --cask dlm ;;
 	deb | rpm) pkg_remove dlm "$method" ;;
-	direct) rm_path "$(state_get cli.path)" ;;
+	direct)
+		rm_path "$(state_get cli.path)"
+		rm_path "$(state_get cli.comp.bash)"
+		rm_path "$(state_get cli.comp.zsh)"
+		rm_path "$(state_get cli.comp.fish)"
+		;;
 	esac
 	state_del cli
 }

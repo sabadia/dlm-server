@@ -73,6 +73,12 @@ jobs:
       - name: install.sh under busybox ash (Alpine)
         if: runner.os == 'Linux'
         run: docker run --rm -v "$PWD:/w" -w /w alpine:3 sh -c 'apk add --no-cache zip tar curl >/dev/null && sh scripts/install_test.sh'
+      - name: install.sh with wget only (no curl) finds the latest release
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w alpine:3 sh -c '
+            if command -v curl; then echo "curl is present"; exit 1; fi
+            sh scripts/install.sh install cli --dry-run | tee /dev/stderr | grep -E "^cli: [0-9]+[.][0-9]+[.][0-9]+"'
       - name: PSScriptAnalyzer
         shell: pwsh
         run: |

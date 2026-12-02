@@ -57,7 +57,7 @@ install.sh [command] [kind ...] [flags]
 
 | | macOS | Linux | Windows |
 |---|---|---|---|
-| cli | `~/.local/bin/dlm` | `~/.local/bin/dlm` | `%LOCALAPPDATA%\Programs\dlm` (added to your user PATH) |
+| cli | `~/.local/bin/dlm`, plus bash, zsh and fish completions under `~/.local/share` / `~/.config/fish` (zsh needs the folder on `fpath`) | same | `%LOCALAPPDATA%\Programs\dlm` (added to your user PATH; no completions) |
 | app | `/Applications/DLM.app` (`~/Applications` if not writable) | `~/.local/opt/dlm` + `.desktop` entry + `dlm-app` launcher | the Inno Setup installer, per user, silent |
 | extension | Firefox: signed `.xpi`, opened for you; Chromium browsers: unpacked in `~/Library/Application Support/dlm/extension/chromium`; Safari: `/Applications/DLM Safari.app` | same, under `~/.local/share/dlm/extension` | same, under `%LOCALAPPDATA%\dlm\extension` |
 

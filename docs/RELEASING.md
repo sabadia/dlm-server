@@ -19,6 +19,7 @@ not pushed to the Homebrew tap.
 | Archives (`tar.gz`, `zip` on Windows) for linux, darwin and windows on amd64 and arm64 — the binary, `LICENSE`, `NOTICE`, `README.md` and shell completions | `dlm_<version>_<os>_<arch>` |
 | Debian and RPM packages for linux amd64 and arm64 (binary, completions, a systemd *user* unit) | `dlm_<version>_linux_<arch>.deb` / `.rpm` |
 | SHA-256 checksums of all of the above | `dlm_<version>_checksums.txt` |
+| The installers (`docs/INSTALL.md`); they read the asset names above and the dlm-app and dlm-extension release names, so renaming any of them means changing `scripts/install.sh`/`install.ps1` and their tests | `install.sh`, `install.ps1` |
 | The REST API's OpenAPI 3.1 document of that version, for client generators | `dlm_<version>_openapi.json` |
 | Changelog from the commit messages (`feat`, `fix`, other) | the release notes |
 
