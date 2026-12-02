@@ -32,7 +32,7 @@ function New-Release($sv, $av, $ev) {
     Compress-Archive -Path "$stage/cli/dlm.exe" -DestinationPath (Join-Path $d "dlm_${sv}_windows_amd64.zip")
     Sums $d "dlm_${sv}_checksums.txt" @("dlm_${sv}_windows_amd64.zip")
 
-    $d = Mk 'sabadia/dlm-app' "v$av"
+    $d = Mk 'sabadia/dlm-download-manager' "v$av"
     Set-Content -Path (Join-Path $d "DLM_${av}_windows_x64_setup.exe") -Value 'not a real installer'
     Sums $d 'SHA256SUMS' @("DLM_${av}_windows_x64_setup.exe")
 

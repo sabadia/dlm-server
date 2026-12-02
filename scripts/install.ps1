@@ -17,7 +17,7 @@ function Invoke-DlmInstall {
     try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
     $ServerRepo = 'sabadia/dlm-server'
-    $AppRepo = 'sabadia/dlm-app'
+    $AppRepo = 'sabadia/dlm-download-manager'
     $ExtRepo = 'sabadia/dlm-extension'
     $InnoKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{6B5D6C0A-3F1C-4B2E-9E54-0D1C7A2F5A11}_is1'
     $BaseUrl = if ($env:DLM_INSTALL_BASE_URL) { $env:DLM_INSTALL_BASE_URL } else { 'https://github.com' }

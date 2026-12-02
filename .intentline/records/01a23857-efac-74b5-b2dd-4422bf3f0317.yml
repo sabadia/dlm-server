@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a23857-efac-74b5-b2dd-4422bf3f0317
+status: draft
+created_at: '2026-12-02T20:00:16Z'
+updated_at: '2026-12-02T20:00:16Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P16.6: installer follow-ups after the first release: install shell completions, document the installer in the skill and RELEASING.md, test the no-curl lookup in CI'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence: []
+links:
+- path: scripts/install.sh
+  start_line: null
+  end_line: null
+- path: scripts/install_test.sh
+  start_line: null
+  end_line: null
+- path: .github/workflows/ci.yml
+  start_line: null
+  end_line: null
+- path: skills/dlm-admin/SKILL.md
+  start_line: null
+  end_line: null
+- path: docs/RELEASING.md
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

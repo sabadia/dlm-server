@@ -13,6 +13,15 @@ Connect first, as the `dlm` skill describes, and use its prefix instead of plain
 
 ## Installing
 
+One script installs, updates and removes every part (`cli`, `web`, `app`, `extension`); see `docs/INSTALL.md`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sabadia/dlm-server/main/scripts/install.sh | sh -s -- install cli   # macOS, Linux
+irm https://raw.githubusercontent.com/sabadia/dlm-server/main/scripts/install.ps1 | iex                         # Windows
+```
+
+Or use a package manager:
+
 ```sh
 brew install sabadia/tap/dlm                         # macOS, Linux
 scoop bucket add sabadia https://github.com/sabadia/scoop-bucket && scoop install dlm

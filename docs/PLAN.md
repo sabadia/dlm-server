@@ -365,6 +365,7 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 - [x] P16.3 (#200) `install.ps1` — same commands and receipt; zip to `%LOCALAPPDATA%\Programs\dlm` and user PATH, Inno Setup silent install/uninstall, scoop/winget for the cli
 - [x] P16.4 (#201) Tests and CI — `install_test.sh` / `install_test.ps1` against a fake release; CI lints (shellcheck, PSScriptAnalyzer), runs both on three OSes plus busybox, and installs from the live release
 - [x] P16.5 (#202) Docs and release — README, `docs/INSTALL.md`, scripts attached to every release (`release.extra_files`)
+- [x] P16.6 (#204) Follow-ups — shell completions for a direct cli install (bash, zsh, fish), `dlm-admin` skill and `docs/RELEASING.md` mention the installer, CI covers the wget-only (no curl) latest-version lookup
 
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.
