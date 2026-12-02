@@ -145,6 +145,9 @@ release:
   extra_files:
     - glob: release-assets/dlm_{{ .Version }}_openapi.json
     - glob: release-assets/dlm_{{ .Version }}_openapi-3.0.json
+  # The installers, so a release carries the exact scripts that installed it.
+    - glob: scripts/install.sh
+    - glob: scripts/install.ps1
 
 changelog:
   sort: asc
