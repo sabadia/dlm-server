@@ -10,7 +10,7 @@
 set -eu
 
 SERVER_REPO=sabadia/dlm-server
-APP_REPO=sabadia/dlm-app
+APP_REPO=sabadia/dlm-download-manager
 EXT_REPO=sabadia/dlm-extension
 BASE_URL=${DLM_INSTALL_BASE_URL:-https://github.com}
 APP_ID=io.github.sabadia.dlm

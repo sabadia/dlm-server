@@ -6,7 +6,7 @@ One script installs, updates and removes every part of dlm on macOS, Linux and W
 |---|---|
 | `cli` | the `dlm` command line and daemon (the release binary also serves the web UI) |
 | `web` | `cli`, plus the daemon as a login service, and the web UI address |
-| `app` | the desktop app ([dlm-app](https://github.com/sabadia/dlm-app)) |
+| `app` | the desktop app ([dlm-app](https://github.com/sabadia/dlm-download-manager)) |
 | `extension` | the browser extension ([dlm-extension](https://github.com/sabadia/dlm-extension)) |
 | `all` | `cli`, `app` and `extension` |
 

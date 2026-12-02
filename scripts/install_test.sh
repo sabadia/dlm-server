@@ -60,8 +60,8 @@ build_release() { # build_release SERVER-VER APP-VER EXT-VER
 	tar -czf "$d/dlm_${sv}_linux_amd64.tar.gz" -C "$work/stage/cli" dlm completions
 	sums "$d" "dlm_${sv}_checksums.txt" "dlm_${sv}_linux_amd64.tar.gz"
 
-	mk sabadia/dlm-app "v$av"
-	d="$rel/sabadia/dlm-app/releases/download/v$av"
+	mk sabadia/dlm-download-manager "v$av"
+	d="$rel/sabadia/dlm-download-manager/releases/download/v$av"
 	mkdir -p "$work/stage/app/DLM/data/flutter_assets/assets/icon"
 	printf '#!/bin/sh\nexit 0\n' >"$work/stage/app/DLM/dlm_app"
 	chmod 755 "$work/stage/app/DLM/dlm_app"
