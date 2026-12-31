@@ -57,6 +57,9 @@ type Manifest struct {
 	Net []string `json:"net,omitempty"`
 	// Timeout limits one call of the plugin, such as "15s" (at most 60s).
 	Timeout string `json:"timeout,omitempty"`
+	// Config declares the settings a user can change; the script reads them
+	// as dlm.config.
+	Config *domain.ConfigSchema `json:"config,omitempty"`
 }
 
 // HookSpec is the options of one hook.
@@ -122,6 +125,9 @@ func (m *Manifest) Validate() error {
 		if err := domain.ValidateCredentialHost(h); err != nil {
 			return domain.InvalidArgument("plugin %q: net host %q must be a host name such as api.example.com or *.example.com", m.Name, h)
 		}
+	}
+	if err := validateSchema(m.Config); err != nil {
+		return domain.InvalidArgument("plugin %q: %v", m.Name, err)
 	}
 	if _, err := m.CallTimeout(); err != nil {
 		return domain.InvalidArgument("plugin %q: %v", m.Name, err)

@@ -47,24 +47,31 @@ func (s *kvStore) save(m map[string]json.RawMessage) error {
 	if len(data) > maxKVBytes {
 		return fmt.Errorf("dlm.storage: the plugin's storage would exceed %d bytes", maxKVBytes)
 	}
-	if err := os.MkdirAll(filepath.Dir(s.path), 0o700); err != nil {
-		return fmt.Errorf("dlm.storage: %w", err)
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(s.path), ".kv-*")
-	if err != nil {
-		return fmt.Errorf("dlm.storage: %w", err)
-	}
-	_, werr := tmp.Write(data)
-	cerr := tmp.Close()
-	if err := errors.Join(werr, cerr); err != nil {
-		_ = os.Remove(tmp.Name())
-		return fmt.Errorf("dlm.storage: %w", err)
-	}
-	if err := os.Rename(tmp.Name(), s.path); err != nil {
-		_ = os.Remove(tmp.Name())
+	if err := writePrivate(s.path, data); err != nil {
 		return fmt.Errorf("dlm.storage: %w", err)
 	}
 	return nil
+}
+
+// writePrivate replaces path with data atomically, readable by its owner only.
+func writePrivate(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err //nolint:wrapcheck // the caller adds the context
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".kv-*")
+	if err != nil {
+		return err //nolint:wrapcheck // the caller adds the context
+	}
+	_, werr := tmp.Write(data)
+	cerr := tmp.Close()
+	err = errors.Join(werr, cerr)
+	if err == nil {
+		err = os.Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp.Name())
+	}
+	return err //nolint:wrapcheck // the caller adds the context
 }
 
 func checkKey(k string) error {

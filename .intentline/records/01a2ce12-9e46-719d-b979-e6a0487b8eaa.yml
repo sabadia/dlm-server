@@ -1,0 +1,71 @@
+schema_version: 1
+id: 01a2ce12-9e46-719d-b979-e6a0487b8eaa
+status: draft
+created_at: '2026-12-31T21:47:36Z'
+updated_at: '2026-12-31T21:47:36Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P17.1 (#210): let a plugin declare settings, so that scraping rules (URL patterns and a user-written script) can be configured in DLM'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: internal/plugin/config_test.go
+  exit_code: null
+links:
+- path: internal/api/middleware.go
+  start_line: null
+  end_line: null
+- path: internal/api/plugins.go
+  start_line: null
+  end_line: null
+- path: internal/cli/plugins.go
+  start_line: null
+  end_line: null
+- path: internal/client/plugins.go
+  start_line: null
+  end_line: null
+- path: internal/domain/plugin.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/kv.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/manager.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/manifest.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/runtime.go
+  start_line: null
+  end_line: null
+- path: internal/service/plugin.go
+  start_line: null
+  end_line: null
+- path: internal/service/resource_events_test.go
+  start_line: null
+  end_line: null
+- path: internal/api/plugin_config_test.go
+  start_line: null
+  end_line: null
+- path: internal/domain/plugin_config.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/config.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/config_test.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

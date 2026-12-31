@@ -136,6 +136,8 @@ the name in `dlm openapi`, where the full request and response schemas are.
 | DELETE | `/v1/plugins/{name}` | `delete-plugin` | Uninstall a plugin |
 | GET | `/v1/plugins/{name}` | `get-plugin` | Get a plugin |
 | PATCH | `/v1/plugins/{name}` | `update-plugin` | Switch a plugin on or off |
+| GET | `/v1/plugins/{name}/config` | `get-plugin-config` | Get a plugin's settings |
+| PUT | `/v1/plugins/{name}/config` | `set-plugin-config` | Set a plugin's settings |
 | GET | `/v1/plugins/{name}/logs` | `get-plugin-logs` | Read a plugin's log |
 
 ## queues

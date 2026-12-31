@@ -29,6 +29,15 @@ type UpdatePluginBody struct {
 	Enabled *bool `json:"enabled,omitempty" doc:"Switch the plugin on or off."`
 }
 
+// SetPluginConfigBody is the request of set-plugin-config.
+type SetPluginConfigBody struct {
+	Values map[string]any `json:"values" doc:"Every setting; one left out goes back to its default."`
+}
+
+type pluginConfigOutput struct {
+	Body *domain.PluginConfig
+}
+
 type pluginOutput struct {
 	Body *domain.Plugin
 }
@@ -87,6 +96,52 @@ func (s *Server) registerPlugins() {
 		DefaultStatus: http.StatusNoContent,
 		Errors:        []int{http.StatusNotFound, http.StatusServiceUnavailable},
 	}, s.deletePlugin)
+
+	Register(s, huma.Operation{
+		OperationID: "get-plugin-config",
+		Method:      http.MethodGet,
+		Path:        "/v1/plugins/{name}/config",
+		Summary:     "Get a plugin's settings",
+		Description: "The settings the plugin declares in its manifest and their current values. They can hold scripts and keys, so read-only and extension tokens may not read them.",
+		Tags:        []string{tagPlugins},
+		Errors:      []int{http.StatusNotFound, http.StatusServiceUnavailable},
+	}, s.getPluginConfig)
+
+	Register(s, huma.Operation{
+		OperationID: "set-plugin-config",
+		Method:      http.MethodPut,
+		Path:        "/v1/plugins/{name}/config",
+		Summary:     "Set a plugin's settings",
+		Description: "Replaces the settings, checks them against the plugin's schema and restarts the plugin.",
+		Tags:        []string{tagPlugins},
+		Errors:      []int{http.StatusNotFound, http.StatusUnprocessableEntity, http.StatusServiceUnavailable},
+	}, s.setPluginConfig)
+}
+
+func (s *Server) getPluginConfig(ctx context.Context, in *pluginPathInput) (*pluginConfigOutput, error) {
+	if s.plugins == nil {
+		return nil, errServicesUnavailable()
+	}
+	c, err := s.plugins.Config(ctx, in.Name)
+	if err != nil {
+		return nil, s.fail(ctx, "get-plugin-config", err, locBody)
+	}
+	return &pluginConfigOutput{Body: c}, nil
+}
+
+func (s *Server) setPluginConfig(ctx context.Context, in *struct {
+	Name string `path:"name" doc:"Plugin name."`
+	Body SetPluginConfigBody
+},
+) (*pluginConfigOutput, error) {
+	if s.plugins == nil {
+		return nil, errServicesUnavailable()
+	}
+	c, err := s.plugins.SetConfig(ctx, in.Name, in.Body.Values)
+	if err != nil {
+		return nil, s.fail(ctx, "set-plugin-config", err, locBody)
+	}
+	return &pluginConfigOutput{Body: c}, nil
 }
 
 func (s *Server) listPlugins(ctx context.Context, _ *struct{}) (*struct{ Body PluginList }, error) {

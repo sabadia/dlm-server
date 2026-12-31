@@ -18,6 +18,8 @@ type PluginManager interface {
 	SetEnabled(ctx context.Context, name string, enabled bool) (*domain.Plugin, error)
 	Uninstall(ctx context.Context, name string) error
 	Logs(ctx context.Context, name string) (*logging.Ring, error)
+	Config(ctx context.Context, name string) (*domain.PluginConfig, error)
+	SetConfig(ctx context.Context, name string, values map[string]any) (*domain.PluginConfig, error)
 }
 
 // PluginService manages the installed plugins.
@@ -87,4 +89,23 @@ func (s *PluginService) Logs(ctx context.Context, name string) (*logging.Ring, e
 		return nil, fmt.Errorf("service: plugin logs: %w", err)
 	}
 	return r, nil
+}
+
+// Config returns a plugin's settings: what it declares and what is set.
+func (s *PluginService) Config(ctx context.Context, name string) (*domain.PluginConfig, error) {
+	c, err := s.m.Config(ctx, name)
+	if err != nil {
+		return nil, fmt.Errorf("service: plugin settings: %w", err)
+	}
+	return c, nil
+}
+
+// SetConfig replaces a plugin's settings.
+func (s *PluginService) SetConfig(ctx context.Context, name string, values map[string]any) (*domain.PluginConfig, error) {
+	c, err := s.m.SetConfig(ctx, name, values)
+	if err != nil {
+		return nil, fmt.Errorf("service: set plugin settings: %w", err)
+	}
+	publishResource(s.bus, events.ResourcePlugin, name, events.OpUpdated)
+	return c, nil
 }

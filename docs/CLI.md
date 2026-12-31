@@ -58,6 +58,9 @@ Every REST API operation has a command; `dlm --help` and `dlm COMMAND --help` pr
 | [`dlm pairing show`](#dlm-pairing-show) | Show a pairing (an approved one also prints its token, once) |
 | [`dlm pairing start`](#dlm-pairing-start) | Ask to pair (what the extension's native host does) |
 | [`dlm plugin`](#dlm-plugin) | Manage JavaScript plugins |
+| [`dlm plugin config`](#dlm-plugin-config) | Read and change a plugin's settings |
+| [`dlm plugin config get`](#dlm-plugin-config-get) | Print a plugin's settings |
+| [`dlm plugin config set`](#dlm-plugin-config-set) | Replace a plugin's settings from a JSON file |
 | [`dlm plugin disable`](#dlm-plugin-disable) | Switch a plugin off |
 | [`dlm plugin enable`](#dlm-plugin-enable) | Switch a plugin on |
 | [`dlm plugin get`](#dlm-plugin-get) | Show a plugin |
@@ -2599,6 +2602,7 @@ dlm plugin [flags]
 ### SEE ALSO
 
 * [dlm](#dlm)	 - dlm download manager: daemon and command-line client
+* [dlm plugin config](#dlm-plugin-config)	 - Read and change a plugin's settings
 * [dlm plugin disable](#dlm-plugin-disable)	 - Switch a plugin off
 * [dlm plugin enable](#dlm-plugin-enable)	 - Switch a plugin on
 * [dlm plugin get](#dlm-plugin-get)	 - Show a plugin
@@ -2606,6 +2610,149 @@ dlm plugin [flags]
 * [dlm plugin list](#dlm-plugin-list)	 - List installed plugins
 * [dlm plugin logs](#dlm-plugin-logs)	 - Show a plugin's log
 * [dlm plugin rm](#dlm-plugin-rm)	 - Uninstall a plugin and delete its files and stored data
+
+
+## dlm plugin config
+
+Read and change a plugin's settings
+
+### Synopsis
+
+A plugin declares its settings in its manifest. get prints the values as JSON; set replaces them, so the usual way to edit is get into a file, change it, set from the file.
+
+```
+dlm plugin config [flags]
+```
+
+### Options
+
+```
+  -h, --help   help for config
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm plugin](#dlm-plugin)	 - Manage JavaScript plugins
+* [dlm plugin config get](#dlm-plugin-config-get)	 - Print a plugin's settings
+* [dlm plugin config set](#dlm-plugin-config-set)	 - Replace a plugin's settings from a JSON file
+
+
+## dlm plugin config get
+
+Print a plugin's settings
+
+```
+dlm plugin config get NAME [flags]
+```
+
+### Examples
+
+```
+  dlm plugin config get my-plugin > settings.json
+```
+
+### Options
+
+```
+  -h, --help     help for get
+      --schema   print the settings the plugin declares instead of their values
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm plugin config](#dlm-plugin-config)	 - Read and change a plugin's settings
+
+
+## dlm plugin config set
+
+Replace a plugin's settings from a JSON file
+
+```
+dlm plugin config set NAME [flags]
+```
+
+### Examples
+
+```
+  dlm plugin config set my-plugin --file settings.json
+```
+
+### Options
+
+```
+  -f, --file string   JSON file with the values ('-' for stdin)
+  -h, --help          help for set
+```
+
+### Options inherited from parent commands
+
+```
+      --address string                 listen address host:port (default "127.0.0.1:17171")
+      --allow-remote                   allow binding a non-loopback address (requires TLS)
+      --cache-dir string               cache directory
+      --config string                  path to a YAML config file (env DLM_CONFIG)
+      --config-dir string              configuration directory
+      --data-dir string                data directory (database, state)
+      --home string                    place all dlm directories below this directory (portable mode)
+      --log-dir string                 log directory
+      --log-format string              log format: json, text (default "json")
+      --log-level string               log level: debug, info, warn, error (default "info")
+      --log-stderr                     also write logs to stderr
+  -o, --output string                  output format: table, json, yaml (default "table")
+      --server string                  API base URL (default: derived from --address)
+      --tls-cert string                TLS certificate file
+      --tls-fingerprint dlm tls init   trust the daemon's TLS certificate with this fingerprint (sha256:<hex>, see dlm tls init), for a self-signed one; a local daemon's is found by itself
+      --tls-key string                 TLS private key file
+      --token string                   API bearer token (default: read from the daemon's token file)
+```
+
+### SEE ALSO
+
+* [dlm plugin config](#dlm-plugin-config)	 - Read and change a plugin's settings
 
 
 ## dlm plugin disable
