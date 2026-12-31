@@ -112,6 +112,14 @@ type Queue struct {
 	UpdatedAt time.Time       `json:"updatedAt"`
 }
 
+// PluginLink is one of several files a plugin found on a page.
+type PluginLink struct {
+	Name string `json:"name,omitempty"`
+	Size int64  `json:"size,omitempty"`
+	// Source can be passed to CreateTask as it is.
+	Source Source `json:"source"`
+}
+
 // ResolveResult is the response of resolve-task.
 type ResolveResult struct {
 	ResolveID string    `json:"resolveId"`
@@ -125,6 +133,10 @@ type ResolveResult struct {
 	// Formats are the qualities a stream offers, best first; pass an id as the
 	// source's mediaHint to download that one.
 	Formats []Format `json:"formats,omitempty"`
+	// Links is set instead when a plugin found several files.
+	Links []PluginLink `json:"links,omitempty"`
+	// AddAll asks to add every link without showing the list.
+	AddAll bool `json:"addAll,omitempty"`
 }
 
 // Format is one quality a stream can be downloaded in.

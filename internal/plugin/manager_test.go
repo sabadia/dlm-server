@@ -94,7 +94,7 @@ func TestInstallFromAFolderAndRestart(t *testing.T) {
 		t.Errorf("the plugins directory holds %d entries (staging left behind?)", len(entries))
 	}
 
-	next, name, handled := f.m.Resolve(t.Context(), domain.Source{CurrentURL: "https://www.example.com/page/1"})
+	next, name, handled := resolve3(t.Context(), f.m, domain.Source{CurrentURL: "https://www.example.com/page/1"})
 	if !handled || name != "found.bin" || next.CurrentURL != "https://www.example.com/file/1" || next.ResolverKind != domain.ResolverPlugin {
 		t.Fatalf("resolved = %+v %q %v", next, name, handled)
 	}
@@ -108,7 +108,7 @@ func TestInstallFromAFolderAndRestart(t *testing.T) {
 	if err := m2.Load(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, handled := m2.Resolve(t.Context(), domain.Source{CurrentURL: "https://www.example.com/page/2"}); !handled {
+	if _, _, handled := resolve3(t.Context(), m2, domain.Source{CurrentURL: "https://www.example.com/page/2"}); !handled {
 		t.Error("the plugin did not come back after a restart")
 	}
 	if got := m2.List(t.Context()); len(got) != 1 || got[0].Name != "host" {
@@ -192,7 +192,7 @@ func TestReplaceUpgradesAndKeepsTheInstallTime(t *testing.T) {
 	if second.Version != "2" || !second.InstalledAt.Equal(first.InstalledAt) || !second.UpdatedAt.After(first.UpdatedAt) {
 		t.Errorf("first %+v, second %+v", first, second)
 	}
-	if next, _, _ := f.m.Resolve(ctx, domain.Source{CurrentURL: "https://a/b"}); next.CurrentURL != "https://v2/x" {
+	if next, _, _ := resolve3(ctx, f.m, domain.Source{CurrentURL: "https://a/b"}); next.CurrentURL != "https://v2/x" {
 		t.Errorf("the old version still runs: %s", next.CurrentURL)
 	}
 	// A failed upgrade leaves the working version in place.
@@ -203,7 +203,7 @@ func TestReplaceUpgradesAndKeepsTheInstallTime(t *testing.T) {
 	if p, _ := f.m.Get(ctx, "up"); p.Version != "2" || p.Error != "" {
 		t.Errorf("after the failed upgrade: %+v", p)
 	}
-	if next, _, _ := f.m.Resolve(ctx, domain.Source{CurrentURL: "https://a/b"}); next.CurrentURL != "https://v2/x" {
+	if next, _, _ := resolve3(ctx, f.m, domain.Source{CurrentURL: "https://a/b"}); next.CurrentURL != "https://v2/x" {
 		t.Errorf("the working version was lost: %s", next.CurrentURL)
 	}
 }
@@ -217,19 +217,19 @@ func TestEnableDisableUninstall(t *testing.T) {
 		t.Fatalf("disabled install = %+v, %v", p, err)
 	}
 	link := domain.Source{CurrentURL: "https://h/page/1"}
-	if _, _, handled := f.m.Resolve(ctx, link); handled {
+	if _, _, handled := resolve3(ctx, f.m, link); handled {
 		t.Error("a disabled plugin resolved a link")
 	}
 	if p, err = f.m.SetEnabled(ctx, "sw", true); err != nil || !p.Enabled {
 		t.Fatalf("enable = %+v, %v", p, err)
 	}
-	if _, _, handled := f.m.Resolve(ctx, link); !handled {
+	if _, _, handled := resolve3(ctx, f.m, link); !handled {
 		t.Error("an enabled plugin did not resolve")
 	}
 	if _, err = f.m.SetEnabled(ctx, "sw", false); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, handled := f.m.Resolve(ctx, link); handled {
+	if _, _, handled := resolve3(ctx, f.m, link); handled {
 		t.Error("a plugin that was switched off still resolves")
 	}
 	if _, err := f.m.SetEnabled(ctx, "nope", true); !errors.Is(err, domain.ErrNotFound) {
@@ -274,7 +274,7 @@ func TestBrokenPluginsReportTheirErrorAndSparetheOthers(t *testing.T) {
 	if gone.Error == "" || !gone.Enabled {
 		t.Errorf("gone = %+v", gone)
 	}
-	if _, _, handled := m2.Resolve(ctx, domain.Source{CurrentURL: "https://h/page/1"}); !handled {
+	if _, _, handled := resolve3(ctx, m2, domain.Source{CurrentURL: "https://h/page/1"}); !handled {
 		t.Error("the healthy plugin was held back by the broken one")
 	}
 }
@@ -295,14 +295,14 @@ func TestResolveOrderMatchingAndFailures(t *testing.T) {
 	install("e-takes", `"resolve":{"match":["https://site.test/*"]}`, `dlm.on("resolve", function (c) { return {url: "https://cdn.test/e"} })`)
 	install("f-late", `"resolve":{}`, `dlm.on("resolve", function () { return {url: "https://cdn.test/f"} })`)
 
-	next, _, handled := f.m.Resolve(ctx, domain.Source{CurrentURL: "https://site.test/v"})
+	next, _, handled := resolve3(ctx, f.m, domain.Source{CurrentURL: "https://site.test/v"})
 	if !handled || next.CurrentURL != "https://cdn.test/e" {
 		t.Fatalf("resolved = %+v %v: broken, declining and non-matching plugins must be skipped, the first taker wins", next, handled)
 	}
-	if next, _, handled = f.m.Resolve(ctx, domain.Source{CurrentURL: "https://nobody.test/v"}); !handled || next.CurrentURL != "https://cdn.test/f" {
+	if next, _, handled = resolve3(ctx, f.m, domain.Source{CurrentURL: "https://nobody.test/v"}); !handled || next.CurrentURL != "https://cdn.test/f" {
 		t.Errorf("fallback = %+v %v", next, handled)
 	}
-	if _, _, handled = f.m.Resolve(ctx, domain.Source{CurrentURL: "https://site.test/v"}); !handled {
+	if _, _, handled = resolve3(ctx, f.m, domain.Source{CurrentURL: "https://site.test/v"}); !handled {
 		t.Error("resolve is not repeatable")
 	}
 }
@@ -513,4 +513,10 @@ func TestPluginLogsKeepWhatThePluginAndTheManagerSay(t *testing.T) {
 	if _, err := f.m.Logs(t.Context(), "chatty"); !errors.Is(err, domain.ErrNotFound) {
 		t.Errorf("after uninstalling: %v", err)
 	}
+}
+
+// resolve3 is Resolve for the single-link results these tests are about.
+func resolve3(ctx context.Context, m *Manager, src domain.Source) (domain.Source, string, bool) {
+	got, ok := m.Resolve(ctx, src)
+	return got.Source, got.Name, ok
 }

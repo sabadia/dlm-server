@@ -58,7 +58,7 @@ type Deps struct {
 type PluginHooks interface {
 	// Resolve returns the source a plugin gives for src, with the file name it
 	// suggests; handled is false when no plugin takes the link.
-	Resolve(ctx context.Context, src domain.Source) (next domain.Source, name string, handled bool)
+	Resolve(ctx context.Context, src domain.Source) (out domain.PluginResolution, handled bool)
 }
 
 func (d Deps) withDefaults() Deps {

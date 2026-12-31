@@ -1400,6 +1400,8 @@ One URL creates a single task (create-task); several URLs or a file create them 
 
 A URL can be a magnet link, an ed2k:// link, or the path of a local .torrent file, which is sent to the daemon (files above 512 KiB are uploaded as they are).
 
+A plugin may find several files on a page: the command then lists them and asks which to add, or takes --pick.
+
 --ytdlp downloads a video or audio page with yt-dlp instead of fetching the URL itself; --format picks the yt-dlp format (for example 'bv*[height<=720]+ba/b') or the quality of an HLS/DASH stream (for example 720).
 
 ```
@@ -1411,6 +1413,7 @@ dlm task add URL... [flags]
 ```
   dlm task add https://example.com/file.iso --queue <id> --speed-limit 1MB
   dlm task add -f urls.txt --paused
+  dlm task add https://site.example/gallery --pick 1,3-5
   dlm task add 'https://example.com/img[001-100].jpg' --expand
   dlm task add https://a.example/f.iso --mirror https://b.example/f.iso --mirror https://c.example/f.iso
   dlm task add ./ubuntu.iso.torrent 'magnet:?xt=urn:btih:...'
@@ -1433,6 +1436,7 @@ dlm task add URL... [flags]
       --mirror stringArray   another http(s) link to the same file (repeatable, single URL only)
       --name string          file name (single URL only; default: detected)
       --paused               add the tasks paused
+      --pick string          which files to add when a plugin finds several on the page: 1,3-5 or all (without it, a terminal asks)
       --priority string      priority: low, normal or high
       --queue string         queue ID (default: Main)
       --set stringArray      task setting path=value (repeatable; value parsed as JSON when valid), e.g. retry.maxAttempts=3

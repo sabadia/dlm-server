@@ -10,6 +10,7 @@ type APIError struct {
 	Status int           `json:"status"`
 	Title  string        `json:"title"`
 	Detail string        `json:"detail"`
+	Code   string        `json:"code,omitempty"`
 	Errors []ErrorDetail `json:"errors,omitempty"`
 }
 

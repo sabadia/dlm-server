@@ -2153,6 +2153,66 @@
         ],
         "type": "object"
       },
+      "LinkSource": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "format": "base64",
+            "type": "string"
+          },
+          "cookieDomains": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "currentUrl": {
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "mediaHint": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "mirrors": {
+            "items": {
+              "type": "string"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "originalUrl": {
+            "type": "string"
+          },
+          "pageUrl": {
+            "type": "string"
+          },
+          "referrer": {
+            "type": "string"
+          },
+          "resolverKind": {
+            "type": "string"
+          },
+          "streamKind": {
+            "type": "string"
+          },
+          "userAgent": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "currentUrl"
+        ],
+        "type": "object"
+      },
       "LogList": {
         "additionalProperties": false,
         "properties": {
@@ -2916,6 +2976,28 @@
         "required": [
           "form",
           "values"
+        ],
+        "type": "object"
+      },
+      "PluginLink": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Suggested file name.",
+            "type": "string"
+          },
+          "size": {
+            "description": "Size in bytes when the plugin knows it.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "$ref": "#/components/schemas/LinkSource",
+            "description": "Pass it to create-task or in a batch to download this file."
+          }
+        },
+        "required": [
+          "source"
         ],
         "type": "object"
       },
@@ -3855,6 +3937,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "addAll": {
+            "type": "boolean"
+          },
           "duplicateOf": {
             "$ref": "#/components/schemas/DuplicateHint"
           },
@@ -3868,6 +3953,13 @@
           "formats": {
             "items": {
               "$ref": "#/components/schemas/Format"
+            },
+            "nullable": true,
+            "type": "array"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/PluginLink"
             },
             "nullable": true,
             "type": "array"
