@@ -374,7 +374,7 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 - [x] P17.3 (#212) `dlm.browser.evaluate` — `"browser": true` permission, own deadline, downloads and dialogs refused, `browserUsage=never` respected, no local pages for extension tokens
 - [x] P17.4 (#213) Several links or an error from `resolve`
 - [x] P17.5 (#214) `dlm task add --pick`
-- [ ] P17.6 (#215) Docs
+- [x] P17.6 (#215) Docs
 
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.

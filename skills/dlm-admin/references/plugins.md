@@ -10,6 +10,7 @@ quicker.
 - [Script](#script)
 - [Hooks](#hooks)
 - [API](#api)
+- [Settings, browser pages and several files](#settings-browser-pages-and-several-files)
 - [Limits and installing](#limits-and-installing)
 
 ## Manifest
@@ -39,6 +40,8 @@ quicker.
 | `hooks` | Hooks implemented. `match` limits one to links matching a pattern, `*` being any text; none means every link. |
 | `net` | Hosts `dlm.http` may contact. Empty means no network. |
 | `timeout` | Longest one call may run: default 10s, at most 60s. |
+| `config` | `{fields}` the user fills in; types `string`, `code`, `boolean`, `integer`, `duration`, `stringList`, `list`. |
+| `browser` | `true` allows `dlm.browser.evaluate`. |
 
 ## Script
 
@@ -66,7 +69,7 @@ dlm.on("done", function (ctx) {
 
 | Hook | When | Receives | Returns |
 |---|---|---|---|
-| `resolve` | A plain link is added or looked up | `{url, originalUrl, pageUrl, referrer, headers}` | `null`, or `{url, name, referrer, userAgent, headers, mirrors, mediaHint}` |
+| `resolve` | A plain link is added or looked up | `{url, originalUrl, pageUrl, referrer, headers}` | `null`, `{url, name, referrer, userAgent, headers, mirrors, mediaHint, streamKind}`, `{title, links}` or `{error}` |
 | `refresh` | A link expired and the `plugin` strategy runs | The same, plus `task` | As `resolve` |
 | `start`, `error`, `done` | A task begins, fails, completes | `{event, task}` | Nothing; errors are only logged |
 
@@ -87,9 +90,23 @@ download. A resolved task keeps the page as `originalUrl` and `pageUrl`.
 | `dlm.http.post(url, body, {headers, timeout})` | A string is sent as is; an object as JSON. |
 | `dlm.storage.get/set/delete/keys` | Survives restarts; 256 KiB per plugin. |
 | `dlm.plugin` | `{name, version}`. |
+| `dlm.config` | The settings, defaults filled in. |
+| `dlm.browser.evaluate(url, fnSource, {waitFor, timeout})` | Run a function on a page in the headless browser. |
 
 `dlm.http` answers `{status, headers (lower-case), body, json()}`. It throws for hosts
 outside `net`, redirects to them, responses over 8 MiB and timeouts.
+
+## Settings, browser pages and several files
+
+- Settings: `dlm plugin config get NAME [--schema]`, `dlm plugin config set NAME --file f.json`
+  (admin token). Saving restarts the plugin.
+- `"hooks": {"resolve": {"matchConfig": "rules.patterns"}}` takes URL patterns from a
+  `stringList` setting; `refresh` and events test them against the task's page.
+- `{links: [{url, name, size, streamKind, ...}]}` offers several files (at most 1000):
+  `dlm task add URL --pick 1,3-5|all`. `{error: "text"}` shows the text and adds nothing.
+- The evaluated function is a string run in the page: it gets `{url, waitFor, sleep}`,
+  returns JSON (1 MiB) and ends before the plugin's `timeout`. Errors carry `code`
+  `browser.script_failed`, `browser.script_timeout` and others.
 
 ## Limits and installing
 
