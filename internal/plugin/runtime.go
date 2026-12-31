@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"github.com/dop251/goja"
+
+	"github.com/sabadia/dlm-server/internal/domain"
 )
 
 // Sandbox limits.
@@ -53,6 +55,11 @@ type Instance struct {
 	timeout time.Duration
 	httpc   *http.Client
 	kv      *kvStore
+
+	// Set by Load and read without the lock, so that asking whether a plugin
+	// wants a link never waits for a running call.
+	patterns map[string][]userPattern
+	handled  map[string]bool
 
 	mu       sync.Mutex // guards vm, handlers and callCtx
 	vm       *goja.Runtime
@@ -110,18 +117,57 @@ func Load(ctx context.Context, m *Manifest, script []byte, env Env) (*Instance, 
 	}); err != nil {
 		return nil, err
 	}
+	i.handled = make(map[string]bool, len(i.handlers))
+	for hook := range i.handlers {
+		i.handled[hook] = true
+	}
+	values := map[string]any{}
+	if len(env.Config) > 0 {
+		if err := json.Unmarshal(env.Config, &values); err != nil {
+			return nil, fmt.Errorf("plugin %s: settings: %w", m.Name, err)
+		}
+	}
+	i.patterns = make(map[string][]userPattern)
+	for hook, spec := range m.Hooks {
+		if spec.MatchConfig != "" {
+			i.patterns[hook] = configPatterns(m.Config, spec.MatchConfig, values)
+		}
+	}
 	return i, nil
 }
 
 // Manifest returns the plugin's manifest.
 func (i *Instance) Manifest() *Manifest { return i.m }
 
-// Handles reports whether the plugin registered a function for hook.
-func (i *Instance) Handles(hook string) bool {
-	i.mu.Lock()
-	defer i.mu.Unlock()
-	_, ok := i.handlers[hook]
-	return ok
+// Handles reports whether the plugin's script registered a function for hook
+// when it was loaded. It does not wait for a running call.
+func (i *Instance) Handles(hook string) bool { return i.handled[hook] }
+
+// Matches reports whether the hook applies to url, by the manifest's patterns
+// or by those in the plugin's settings. It does not wait for a running call.
+func (i *Instance) Matches(hook, url string) bool {
+	if i.m.Hooks[hook].MatchConfig == "" {
+		return i.m.Matches(hook, url)
+	}
+	for _, p := range i.patterns[hook] {
+		if p.matches(url) {
+			return true
+		}
+	}
+	return false
+}
+
+// MatchesTask is Matches for a task. Settings patterns name web pages, so they
+// are tested against the page the task came from, not against its file link.
+func (i *Instance) MatchesTask(hook string, t *domain.Task) bool {
+	url := t.Source.CurrentURL
+	if i.m.Hooks[hook].MatchConfig != "" {
+		url = t.Source.PageURL
+		if url == "" {
+			url = t.Source.OriginalURL
+		}
+	}
+	return i.Matches(hook, url)
 }
 
 // Call runs the plugin's function for hook with arg (a JSON-like value) and

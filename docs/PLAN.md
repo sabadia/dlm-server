@@ -370,7 +370,7 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 ### Phase 17: Plugin abilities for scraper plugins (requested: scrape a page for its files with a script the user writes)
 
 - [x] P17.1 (#210) Plugin settings — `manifest.config` schema, values in `plugins/.data/NAME.config.json`, `get-plugin-config` / `set-plugin-config` (admin only), `dlm plugin config get|set`, `dlm.config`
-- [ ] P17.2 (#211) Match patterns from settings (`matchConfig`)
+- [x] P17.2 (#211) Match patterns from settings — `matchConfig`, `*` cannot leave the host, event hooks match the page
 - [ ] P17.3 (#212) `dlm.browser.evaluate`
 - [ ] P17.4 (#213) Several links or an error from `resolve`
 - [ ] P17.5 (#214) `dlm task add --pick`

@@ -479,7 +479,7 @@ func taskArg(t *domain.Task) map[string]any {
 func (m *Manager) Resolve(ctx context.Context, src domain.Source) (next domain.Source, name string, handled bool) {
 	for _, inst := range m.running() {
 		man := inst.Manifest()
-		if !man.Matches(HookResolve, src.CurrentURL) || !inst.Handles(HookResolve) {
+		if !inst.Matches(HookResolve, src.CurrentURL) || !inst.Handles(HookResolve) {
 			continue
 		}
 		out, err := inst.Call(ctx, HookResolve, sourceArg(src))
@@ -509,7 +509,7 @@ func (m *Manager) Refresh(ctx context.Context, t *domain.Task) (next domain.Sour
 	var errs []error
 	for _, inst := range m.running() {
 		man := inst.Manifest()
-		if !man.Matches(HookRefresh, t.Source.CurrentURL) || !inst.Handles(HookRefresh) {
+		if !inst.MatchesTask(HookRefresh, t) || !inst.Handles(HookRefresh) {
 			continue
 		}
 		arg := sourceArg(t.Source)
@@ -618,7 +618,7 @@ func (m *Manager) notify(ctx context.Context, ev events.Event) {
 	}
 	for _, inst := range insts {
 		man := inst.Manifest()
-		if !man.Matches(hook, t.Source.CurrentURL) || !inst.Handles(hook) {
+		if !inst.MatchesTask(hook, t) || !inst.Handles(hook) {
 			continue
 		}
 		if _, err := inst.Call(ctx, hook, map[string]any{"event": hook, "task": taskArg(t)}); err != nil {
