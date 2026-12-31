@@ -103,7 +103,8 @@ outside `net`, redirects to them, responses over 8 MiB and timeouts.
 - `"hooks": {"resolve": {"matchConfig": "rules.patterns"}}` takes URL patterns from a
   `stringList` setting; `refresh` and events test them against the task's page.
 - `{links: [{url, name, size, streamKind, ...}]}` offers several files (at most 1000):
-  `dlm task add URL --pick 1,3-5|all`. `{error: "text"}` shows the text and adds nothing.
+  `dlm task add URL --pick 1,3-5|all`;
+  `addAll: true` beside `links` adds every file without asking. `{error: "text"}` shows the text and adds nothing.
 - The evaluated function is a string run in the page: it gets `{url, waitFor, sleep}`,
   returns JSON (1 MiB) and ends before the plugin's `timeout`. Errors carry `code`
   `browser.script_failed`, `browser.script_timeout` and others.

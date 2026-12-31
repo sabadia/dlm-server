@@ -124,6 +124,10 @@ func (a *app) addPicked(ctx context.Context, cmd *cobra.Command, c *client.Clien
 	if len(found.Links) == 0 {
 		return errors.New("the page's files changed while it was looked up: try again")
 	}
+	// The rule may want every file; --pick still wins.
+	if pick == "" && found.AddAll {
+		pick = "all"
+	}
 	links, err := chooseLinks(cmd, found.Links, pick)
 	if err != nil {
 		return err

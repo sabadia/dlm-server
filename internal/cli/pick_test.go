@@ -57,4 +57,22 @@ func TestAddPicksFilesOfAPage(t *testing.T) {
 		items[0].Task.Source.CurrentURL != "http://127.0.0.1:1/b.bin" || items[0].Task.Name != "b.bin" || items[1].Task.Source.CurrentURL != "http://127.0.0.1:1/c.bin" {
 		t.Fatalf("items = %s, %v", r.stdout, err)
 	}
+
+	// A plugin that wants every file is not asked about; --pick still wins.
+	if err := os.WriteFile(filepath.Join(dir, "index.js"), []byte(`dlm.on("resolve", function () {
+		return {addAll: true, links: [{url: "http://127.0.0.1:1/d.bin"}, {url: "http://127.0.0.1:1/e.bin"}]};
+	});`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if r := dlm("plugin", "install", dir, "--replace"); r.code != ExitOK {
+		t.Fatalf("replace: %d %s", r.code, r.stderr)
+	}
+	r = dlm("task", "add", "http://pages.invalid/q", "--paused", "-o", "json")
+	if err := json.Unmarshal([]byte(r.stdout), &items); err != nil || r.code != ExitOK || len(items) != 2 {
+		t.Fatalf("add all: %d %s %s", r.code, r.stdout, r.stderr)
+	}
+	r = dlm("task", "add", "http://pages.invalid/q", "--paused", "--allow-duplicate", "--pick", "2", "-o", "json")
+	if err := json.Unmarshal([]byte(r.stdout), &items); err != nil || r.code != ExitOK || len(items) != 1 {
+		t.Fatalf("pick wins: %d %s %s", r.code, r.stdout, r.stderr)
+	}
 }

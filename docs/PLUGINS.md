@@ -130,6 +130,10 @@ display). Links must be absolute, repeats are dropped, and there may be at most
 with `links`, and each entry's `source` goes into `POST /v1/tasks` or
 `/v1/tasks/batch` as it is. A list of one link behaves like a single `{url}`.
 
+Add `addAll: true` beside `links` to have all of them added without the list:
+the CLI then picks all unless `--pick` says otherwise, and API clients see
+`addAll` in the lookup and should not ask.
+
 `return {error: "the page has no player"}` shows that text to the user and adds
 nothing. An empty `links` does the same. Throwing is different: the plugin is
 skipped and dlm downloads the original link.
