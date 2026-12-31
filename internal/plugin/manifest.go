@@ -55,6 +55,9 @@ type Manifest struct {
 	// Net lists the hosts dlm.http may reach: "api.example.com" or
 	// "*.example.com". Empty means no network access.
 	Net []string `json:"net,omitempty"`
+	// Browser lets the plugin run functions on web pages in the headless
+	// browser, with the stored cookies (dlm.browser.evaluate).
+	Browser bool `json:"browser,omitempty"`
 	// Timeout limits one call of the plugin, such as "15s" (at most 60s).
 	Timeout string `json:"timeout,omitempty"`
 	// Config declares the settings a user can change; the script reads them

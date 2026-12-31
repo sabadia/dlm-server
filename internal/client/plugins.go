@@ -17,6 +17,8 @@ type Plugin struct {
 	Enabled     bool     `json:"enabled"`
 	Hooks       []string `json:"hooks"`
 	Net         []string `json:"net,omitempty"`
+	// Browser reports that the plugin may open pages in the headless browser.
+	Browser bool `json:"browser,omitempty"`
 	// Configurable reports that the plugin declares settings.
 	Configurable bool      `json:"configurable,omitempty"`
 	Error        string    `json:"error,omitempty"`

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/sabadia/dlm-server/internal/callctx"
 	"github.com/sabadia/dlm-server/internal/domain"
 	"github.com/sabadia/dlm-server/internal/settings"
 )
@@ -28,6 +29,9 @@ func (Plugin) Name() settings.RefreshStrategy { return settings.RefreshPlugin }
 
 // Refresh implements Strategy.
 func (p Plugin) Refresh(ctx context.Context, req Request) (Candidate, error) {
+	if req.Settings.BrowserUsage.OrElse(settings.BrowserAuto) == settings.BrowserNever {
+		ctx = callctx.With(ctx, callctx.Caller{NoBrowser: true})
+	}
 	next, handled, err := p.Plugins.Refresh(ctx, req.Task)
 	switch {
 	case err != nil && !handled:

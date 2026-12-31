@@ -25,6 +25,8 @@ type Caller struct {
 	// connections to the machine the daemon runs on are refused, and the
 	// task's own cookies are sent only to it.
 	Restricted bool
+	// NoBrowser is set when the download's settings turn the browser off.
+	NoBrowser bool
 }
 
 type callerKey struct{}
@@ -38,6 +40,7 @@ func With(ctx context.Context, c Caller) context.Context {
 		c.TaskID = prev.TaskID
 	}
 	c.Restricted = c.Restricted || prev.Restricted
+	c.NoBrowser = c.NoBrowser || prev.NoBrowser
 	return context.WithValue(ctx, callerKey{}, c)
 }
 

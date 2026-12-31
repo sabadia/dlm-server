@@ -262,7 +262,7 @@ func Run(ctx context.Context, cfg *config.Config, version string, stderr io.Writ
 		bus.Close()
 		return fmt.Errorf("daemon: %w", err)
 	}
-	plugins := plugin.NewManager(plugin.Options{Dir: cfg.PluginsDir(), Store: store, Bus: bus, Logger: log, HTTP: pluginHTTP})
+	plugins := plugin.NewManager(plugin.Options{Dir: cfg.PluginsDir(), Store: store, Bus: bus, Logger: log, HTTP: pluginHTTP, Browser: resolver})
 	if err := plugins.Load(ctx); err != nil {
 		bus.Close()
 		return fmt.Errorf("daemon: %w", err)
