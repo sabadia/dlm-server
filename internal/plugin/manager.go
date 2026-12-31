@@ -160,7 +160,13 @@ func (m *Manager) start(ctx context.Context, e *entry) {
 	if !e.rec.Enabled {
 		return
 	}
-	inst, err := Load(ctx, man, script, m.env(e.rec.Name))
+	env := m.env(e.rec.Name)
+	if env.Config, err = m.configJSON(e.rec.Name, man.Config); err != nil {
+		e.err = err.Error()
+		m.plog(e.rec.Name).Warn("plugin settings cannot be read", "error", err)
+		return
+	}
+	inst, err := Load(ctx, man, script, env)
 	if err != nil {
 		e.err = err.Error()
 		m.plog(e.rec.Name).Warn("plugin failed to start", "error", err)
@@ -176,6 +182,7 @@ func (e *entry) info() *domain.Plugin {
 	}
 	if e.man != nil {
 		p.Hooks, p.Net = e.man.HookNames(), e.man.Net
+		p.Configurable = e.man.Config != nil
 	}
 	return p
 }
@@ -227,7 +234,11 @@ func (m *Manager) Install(ctx context.Context, in InstallInput) (*domain.Plugin,
 	if err != nil {
 		return nil, fmt.Errorf("plugin: install: %w", err)
 	}
-	probe, err := Load(ctx, man, script, Env{Logger: m.log})
+	defaults, err := json.Marshal(normalizeValues(man.Config, nil))
+	if err != nil {
+		return nil, fmt.Errorf("plugin: install: %w", err)
+	}
+	probe, err := Load(ctx, man, script, Env{Logger: m.log, Config: defaults})
 	if err != nil {
 		return nil, fmt.Errorf("plugin: install: %w", domain.InvalidArgument("%v", err))
 	}
@@ -352,6 +363,7 @@ func (m *Manager) Uninstall(ctx context.Context, name string) error {
 		m.log.Warn("plugin files could not be removed", "plugin", name, "error", err)
 	}
 	_ = os.Remove(m.storageFile(name))
+	_ = os.Remove(m.configFile(name))
 	return nil
 }
 

@@ -626,6 +626,119 @@
         ],
         "type": "object"
       },
+      "ConfigColumn": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "Value used when none is stored."
+          },
+          "description": {
+            "description": "Help text.",
+            "type": "string"
+          },
+          "key": {
+            "description": "Name of the value in the settings object.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Shown next to the editor; the key when empty.",
+            "type": "string"
+          },
+          "required": {
+            "description": "The value must be set and not empty.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "Kind of value, which also picks the editor.",
+            "enum": [
+              "string",
+              "boolean",
+              "integer",
+              "duration",
+              "stringList",
+              "code",
+              "list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ConfigField": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "description": "Value used when none is stored."
+          },
+          "description": {
+            "description": "Help text.",
+            "type": "string"
+          },
+          "fields": {
+            "description": "The fields of each item of a list.",
+            "items": {
+              "$ref": "#/components/schemas/ConfigColumn"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "key": {
+            "description": "Name of the value in the settings object.",
+            "type": "string"
+          },
+          "label": {
+            "description": "Shown next to the editor; the key when empty.",
+            "type": "string"
+          },
+          "required": {
+            "description": "The value must be set and not empty.",
+            "type": "boolean"
+          },
+          "type": {
+            "description": "Kind of value, which also picks the editor.",
+            "enum": [
+              "string",
+              "boolean",
+              "integer",
+              "duration",
+              "stringList",
+              "code",
+              "list"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ConfigSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "fields": {
+            "description": "The settings, in the order to show them.",
+            "items": {
+              "$ref": "#/components/schemas/ConfigField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "fields"
+        ],
+        "type": "object"
+      },
       "CookieInfo": {
         "additionalProperties": false,
         "properties": {
@@ -2885,6 +2998,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "configurable": {
+            "type": "boolean"
+          },
           "description": {
             "type": "string"
           },
@@ -2941,6 +3057,34 @@
           "hooks",
           "installedAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "PluginConfig": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PluginConfig.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "schema": {
+            "$ref": "#/components/schemas/ConfigSchema",
+            "description": "The settings the plugin declares; no fields when it has none."
+          },
+          "values": {
+            "additionalProperties": {},
+            "description": "The current values, with defaults filled in.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "schema",
+          "values"
         ],
         "type": "object"
       },
@@ -4459,6 +4603,29 @@
         "required": [
           "username",
           "newPassword"
+        ],
+        "type": "object"
+      },
+      "SetPluginConfigBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SetPluginConfigBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {},
+            "description": "Every setting; one left out goes back to its default.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "values"
         ],
         "type": "object"
       },
@@ -11416,6 +11583,182 @@
           }
         },
         "summary": "Switch a plugin on or off",
+        "tags": [
+          "plugins"
+        ]
+      }
+    },
+    "/v1/plugins/{name}/config": {
+      "get": {
+        "description": "The settings the plugin declares in its manifest and their current values. They can hold scripts and keys, so read-only and extension tokens may not read them.",
+        "operationId": "get-plugin-config",
+        "parameters": [
+          {
+            "description": "Plugin name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Plugin name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginConfig"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Get a plugin's settings",
+        "tags": [
+          "plugins"
+        ]
+      },
+      "put": {
+        "description": "Replaces the settings, checks them against the plugin's schema and restarts the plugin.",
+        "operationId": "set-plugin-config",
+        "parameters": [
+          {
+            "description": "Plugin name.",
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "description": "Plugin name.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetPluginConfigBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginConfig"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "summary": "Set a plugin's settings",
         "tags": [
           "plugins"
         ]

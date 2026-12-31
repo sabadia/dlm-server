@@ -39,6 +39,9 @@ type Env struct {
 	HTTP *http.Client
 	// StorageFile holds dlm.storage; empty disables it.
 	StorageFile string
+	// Config is the plugin's settings as JSON, given to the script as
+	// dlm.config; empty means an empty object.
+	Config []byte
 }
 
 // Instance is one loaded plugin: a JavaScript runtime with the plugin's
@@ -98,6 +101,9 @@ func Load(ctx context.Context, m *Manifest, script []byte, env Env) (*Instance, 
 
 	i.mu.Lock()
 	defer i.mu.Unlock()
+	if err := i.setConfig(env.Config); err != nil {
+		return nil, fmt.Errorf("plugin %s: settings: %w", m.Name, err)
+	}
 	if err := i.run(ctx, func() error {
 		_, err := i.vm.RunScript(m.Main, string(script))
 		return err //nolint:wrapcheck // converted by run
@@ -213,6 +219,23 @@ func clip(s string) string {
 		return s[:maxErrorText] + "…"
 	}
 	return s
+}
+
+// setConfig sets dlm.config. The values are parsed by the VM, so the script
+// gets ordinary JavaScript objects and arrays.
+func (i *Instance) setConfig(data []byte) error {
+	if len(data) == 0 {
+		data = []byte("{}")
+	}
+	parse, ok := goja.AssertFunction(i.vm.Get("JSON").ToObject(i.vm).Get("parse"))
+	if !ok {
+		return errors.New("JSON.parse is not available")
+	}
+	v, err := parse(goja.Undefined(), i.vm.ToValue(string(data)))
+	if err != nil {
+		return err //nolint:wrapcheck // the caller adds the context
+	}
+	return i.vm.Get("dlm").ToObject(i.vm).Set("config", v) //nolint:wrapcheck // the caller adds the context
 }
 
 // install defines the dlm global.

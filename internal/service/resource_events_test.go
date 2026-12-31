@@ -164,6 +164,14 @@ func (stubPlugins) Logs(context.Context, string) (*logging.Ring, error) {
 	return logging.NewRing(1), nil
 }
 
+func (stubPlugins) Config(context.Context, string) (*domain.PluginConfig, error) {
+	return &domain.PluginConfig{}, nil
+}
+
+func (stubPlugins) SetConfig(context.Context, string, map[string]any) (*domain.PluginConfig, error) {
+	return &domain.PluginConfig{}, nil
+}
+
 func TestPluginChangesAreAnnounced(t *testing.T) {
 	f := newSvcFixture(t)
 	sub := watchResources(f, t)

@@ -1,7 +1,11 @@
 package cli
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -42,7 +46,7 @@ func (a *app) newPluginCommand() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
 	}
 	cmd.AddCommand(a.newPluginLogsCommand(), a.newPluginListCommand(), a.newPluginInstallCommand(), a.newPluginGetCommand(),
-		a.newPluginEnableCommand(true), a.newPluginEnableCommand(false), a.newPluginRemoveCommand())
+		a.newPluginEnableCommand(true), a.newPluginEnableCommand(false), a.newPluginRemoveCommand(), a.newPluginConfigCommand())
 	return cmd
 }
 
@@ -174,4 +178,94 @@ func (a *app) newPluginRemoveCommand() *cobra.Command {
 			return a.printer(cmd).Print(map[string]any{"name": args[0], "deleted": true}, nil)
 		},
 	}
+}
+
+func (a *app) newPluginConfigCommand() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "config",
+		Short: "Read and change a plugin's settings",
+		Long:  "A plugin declares its settings in its manifest. get prints the values as JSON; set replaces them, so the usual way to edit is get into a file, change it, set from the file.",
+		Args:  cobra.NoArgs,
+		RunE:  func(cmd *cobra.Command, _ []string) error { return cmd.Help() },
+	}
+	cmd.AddCommand(a.newPluginConfigGetCommand(), a.newPluginConfigSetCommand())
+	return cmd
+}
+
+func printJSON(cmd *cobra.Command, v any) error {
+	enc := json.NewEncoder(cmd.OutOrStdout())
+	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
+	return enc.Encode(v) //nolint:wrapcheck // stdout write errors need no context
+}
+
+func (a *app) newPluginConfigGetCommand() *cobra.Command {
+	var schema bool
+	cmd := &cobra.Command{
+		Use:         "get NAME",
+		Short:       "Print a plugin's settings",
+		Example:     "  dlm plugin config get my-plugin > settings.json",
+		Args:        cobra.ExactArgs(1),
+		Annotations: map[string]string{annotationOperationID: "get-plugin-config"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			c, err := a.newClient(cmd, client.DefaultTimeout)
+			if err != nil {
+				return err
+			}
+			cfg, err := c.GetPluginConfig(cmd.Context(), args[0])
+			if err != nil {
+				return err //nolint:wrapcheck // client errors are already user-facing
+			}
+			if schema {
+				return printJSON(cmd, cfg.Schema)
+			}
+			return printJSON(cmd, cfg.Values)
+		},
+	}
+	cmd.Flags().BoolVar(&schema, "schema", false, "print the settings the plugin declares instead of their values")
+	return cmd
+}
+
+func (a *app) newPluginConfigSetCommand() *cobra.Command {
+	var file string
+	cmd := &cobra.Command{
+		Use:         "set NAME",
+		Short:       "Replace a plugin's settings from a JSON file",
+		Example:     "  dlm plugin config set my-plugin --file settings.json",
+		Args:        cobra.ExactArgs(1),
+		Annotations: map[string]string{annotationOperationID: "set-plugin-config"},
+		RunE: func(cmd *cobra.Command, args []string) error {
+			var (
+				data []byte
+				err  error
+			)
+			if file == "-" {
+				data, err = io.ReadAll(cmd.InOrStdin())
+			} else {
+				data, err = os.ReadFile(file) //nolint:gosec // the file the user named
+			}
+			if err != nil {
+				return fmt.Errorf("read the settings: %w", err)
+			}
+			var values map[string]any
+			if err := json.Unmarshal(data, &values); err != nil {
+				return fmt.Errorf("the settings must be a JSON object, as dlm plugin config get prints: %w", err)
+			}
+			if values == nil {
+				return errors.New("the settings must be a JSON object, as dlm plugin config get prints")
+			}
+			c, err := a.newClient(cmd, client.InstallTimeout)
+			if err != nil {
+				return err
+			}
+			cfg, err := c.SetPluginConfig(cmd.Context(), args[0], values)
+			if err != nil {
+				return err //nolint:wrapcheck // client errors are already user-facing
+			}
+			return printJSON(cmd, cfg.Values)
+		},
+	}
+	cmd.Flags().StringVarP(&file, "file", "f", "", "JSON file with the values ('-' for stdin)")
+	_ = cmd.MarkFlagRequired("file")
+	return cmd
 }

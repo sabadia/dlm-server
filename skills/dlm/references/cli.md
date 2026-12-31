@@ -828,6 +828,58 @@ Plugins are JavaScript extensions that resolve links the built-in engines cannot
 dlm plugin [flags]
 ```
 
+### dlm plugin config
+
+Read and change a plugin's settings
+
+#### Synopsis
+
+A plugin declares its settings in its manifest. get prints the values as JSON; set replaces them, so the usual way to edit is get into a file, change it, set from the file.
+
+```
+dlm plugin config [flags]
+```
+
+### dlm plugin config get
+
+Print a plugin's settings
+
+```
+dlm plugin config get NAME [flags]
+```
+
+#### Examples
+
+```
+  dlm plugin config get my-plugin > settings.json
+```
+
+#### Options
+
+```
+      --schema   print the settings the plugin declares instead of their values
+```
+
+### dlm plugin config set
+
+Replace a plugin's settings from a JSON file
+
+```
+dlm plugin config set NAME [flags]
+```
+
+#### Examples
+
+```
+  dlm plugin config set my-plugin --file settings.json
+```
+
+#### Options
+
+```
+  -f, --file string   JSON file with the values ('-' for stdin)
+```
+
 ### dlm plugin disable
 
 Switch a plugin off

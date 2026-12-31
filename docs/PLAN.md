@@ -367,6 +367,15 @@ A browser version of the dlm app, installed with the daemon and reached over HTT
 - [x] P16.5 (#202) Docs and release — README, `docs/INSTALL.md`, scripts attached to every release (`release.extra_files`)
 - [x] P16.6 (#204) Follow-ups — shell completions for a direct cli install (bash, zsh, fish), `dlm-admin` skill and `docs/RELEASING.md` mention the installer, CI covers the wget-only (no curl) latest-version lookup
 
+### Phase 17: Plugin abilities for scraper plugins (requested: scrape a page for its files with a script the user writes)
+
+- [x] P17.1 (#210) Plugin settings — `manifest.config` schema, values in `plugins/.data/NAME.config.json`, `get-plugin-config` / `set-plugin-config` (admin only), `dlm plugin config get|set`, `dlm.config`
+- [ ] P17.2 (#211) Match patterns from settings (`matchConfig`)
+- [ ] P17.3 (#212) `dlm.browser.evaluate`
+- [ ] P17.4 (#213) Several links or an error from `resolve`
+- [ ] P17.5 (#214) `dlm task add --pick`
+- [ ] P17.6 (#215) Docs
+
 ## Verification
 - **Unit tests:** settings resolution/provenance, FSM, scheduler (fake clock), limiter, refresh validation, filename parsing.
 - **Integration tests:** `httptest` servers covering ranges, no-range, 200-on-range, `Retry-After`/429, slow/dying connections, expiring signed URLs (refresh), cookie-gated files, Content-Disposition edge cases. Local HLS/DASH fixtures, a local FTP server, a local BT swarm with two in-process clients.

@@ -94,6 +94,8 @@ func PrincipalOf(ctx context.Context) (auth.Principal, bool) {
 // that hand out secrets or manage access.
 func readOnlyDenied(path string) bool {
 	return path == "/v1/cookies/export" || path == MCPPath || strings.HasPrefix(path, MCPPath+"/") ||
+		// Plugin settings hold scripts and may hold keys.
+		(strings.HasPrefix(path, "/v1/plugins/") && strings.HasSuffix(path, "/config")) ||
 		path == "/v1/auth/tokens" || strings.HasPrefix(path, "/v1/auth/tokens/") ||
 		// The files themselves, not only their descriptions.
 		(strings.HasPrefix(path, "/v1/tasks/") && strings.HasSuffix(path, "/content"))

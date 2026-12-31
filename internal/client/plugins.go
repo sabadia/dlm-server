@@ -9,17 +9,19 @@ import (
 
 // Plugin is an installed plugin.
 type Plugin struct {
-	Name        string    `json:"name"`
-	Version     string    `json:"version"`
-	Title       string    `json:"title,omitempty"`
-	Description string    `json:"description,omitempty"`
-	Source      string    `json:"source"`
-	Enabled     bool      `json:"enabled"`
-	Hooks       []string  `json:"hooks"`
-	Net         []string  `json:"net,omitempty"`
-	Error       string    `json:"error,omitempty"`
-	InstalledAt time.Time `json:"installedAt"`
-	UpdatedAt   time.Time `json:"updatedAt"`
+	Name        string   `json:"name"`
+	Version     string   `json:"version"`
+	Title       string   `json:"title,omitempty"`
+	Description string   `json:"description,omitempty"`
+	Source      string   `json:"source"`
+	Enabled     bool     `json:"enabled"`
+	Hooks       []string `json:"hooks"`
+	Net         []string `json:"net,omitempty"`
+	// Configurable reports that the plugin declares settings.
+	Configurable bool      `json:"configurable,omitempty"`
+	Error        string    `json:"error,omitempty"`
+	InstalledAt  time.Time `json:"installedAt"`
+	UpdatedAt    time.Time `json:"updatedAt"`
 }
 
 // InstallPluginRequest is the request of install-plugin.
@@ -76,4 +78,33 @@ func (c *Client) SetPluginEnabled(ctx context.Context, name string, enabled bool
 // DeletePlugin calls delete-plugin (DELETE /v1/plugins/{name}).
 func (c *Client) DeletePlugin(ctx context.Context, name string) error {
 	return c.do(ctx, http.MethodDelete, pluginPath(name), nil, nil)
+}
+
+// PluginConfig is a plugin's settings.
+type PluginConfig struct {
+	Schema struct {
+		Fields []map[string]any `json:"fields"`
+	} `json:"schema"`
+	Values map[string]any `json:"values"`
+}
+
+// GetPluginConfig calls get-plugin-config (GET /v1/plugins/{name}/config).
+func (c *Client) GetPluginConfig(ctx context.Context, name string) (*PluginConfig, error) {
+	var out PluginConfig
+	if err := c.do(ctx, http.MethodGet, pluginPath(name)+"/config", nil, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// SetPluginConfig calls set-plugin-config (PUT /v1/plugins/{name}/config).
+func (c *Client) SetPluginConfig(ctx context.Context, name string, values map[string]any) (*PluginConfig, error) {
+	var out PluginConfig
+	body := struct {
+		Values map[string]any `json:"values"`
+	}{Values: values}
+	if err := c.do(ctx, http.MethodPut, pluginPath(name)+"/config", body, &out); err != nil {
+		return nil, err
+	}
+	return &out, nil
 }

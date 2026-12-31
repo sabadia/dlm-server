@@ -16,6 +16,8 @@ type Plugin struct {
 	Hooks []string `json:"hooks"`
 	// Net are the hosts the plugin may contact.
 	Net []string `json:"net,omitempty"`
+	// Configurable reports that the plugin declares settings.
+	Configurable bool `json:"configurable,omitempty"`
 	// Error is why the plugin is not running although it is enabled (its files
 	// are missing or its script fails); empty when it is fine or switched off.
 	Error       string    `json:"error,omitempty"`
