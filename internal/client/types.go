@@ -135,6 +135,8 @@ type ResolveResult struct {
 	Formats []Format `json:"formats,omitempty"`
 	// Links is set instead when a plugin found several files.
 	Links []PluginLink `json:"links,omitempty"`
+	// AddAll asks to add every link without showing the list.
+	AddAll bool `json:"addAll,omitempty"`
 }
 
 // Format is one quality a stream can be downloaded in.

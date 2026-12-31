@@ -65,6 +65,8 @@ type ResolveResult struct {
 	// probed (no resolveId), and name is the page's title. Create a task from
 	// each wanted link's source.
 	Links []domain.PluginLink `json:"links,omitempty"`
+	// AddAll is set with links: add every one without asking.
+	AddAll bool `json:"addAll,omitempty"`
 }
 
 // DuplicateHint names the task a new download would repeat.
@@ -157,7 +159,7 @@ func (s *TaskService) Resolve(ctx context.Context, in ResolveInput) (*ResolveRes
 		return nil, err
 	}
 	if len(found.Links) > 0 {
-		return &ResolveResult{Source: in.Source, Name: found.Title, Links: found.Links}, nil
+		return &ResolveResult{Source: in.Source, Name: found.Title, Links: found.Links, AddAll: found.AddAll}, nil
 	}
 	in.Source = found.Source
 	eng, err := s.d.Engines.Select(in.Source)

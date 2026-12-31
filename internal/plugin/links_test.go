@@ -25,6 +25,11 @@ func TestParseAnswer(t *testing.T) {
 		t.Errorf("first = %+v", a)
 	}
 
+	got, _, err = parse(map[string]any{"addAll": true, "links": []any{link("https://cdn.test/a"), link("https://cdn.test/b")}})
+	if err != nil || !got.AddAll {
+		t.Errorf("addAll = %+v %v", got, err)
+	}
+
 	got, _, err = parse(map[string]any{"links": []any{map[string]any{"url": "https://cdn.test/a", "name": "n"}}})
 	if err != nil || got.Links != nil || got.Name != "n" || got.Source.CurrentURL != "https://cdn.test/a" || got.Source.OriginalURL != page.CurrentURL {
 		t.Errorf("one link = %+v %v", got, err)

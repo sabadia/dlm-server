@@ -21,6 +21,8 @@ type answer struct {
 	Title string        `json:"title"`
 	Error string        `json:"error"`
 	Links *[]linkResult `json:"links"`
+	// AddAll asks clients to add every link without showing the list.
+	AddAll bool `json:"addAll"`
 }
 
 type linkResult struct {
@@ -92,6 +94,7 @@ func parseAnswer(v any, src domain.Source) (out domain.PluginResolution, handled
 		}
 		return out, true, nil
 	}
+	out.AddAll = a.AddAll
 	// The duplicate check compares first links too: each file needs its own.
 	for i := range out.Links {
 		out.Links[i].Source.OriginalURL = out.Links[i].Source.CurrentURL

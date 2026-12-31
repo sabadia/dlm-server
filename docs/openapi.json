@@ -4161,6 +4161,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "addAll": {
+            "type": "boolean"
+          },
           "duplicateOf": {
             "$ref": "#/components/schemas/DuplicateHint"
           },

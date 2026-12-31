@@ -48,10 +48,12 @@ func (l LinkSource) Source() Source {
 // PluginResolution is a plugin's answer for a link: one file (Source and
 // Name), several (Links), or a reason why there is none (Failure).
 type PluginResolution struct {
-	Plugin  string
-	Source  Source
-	Name    string
-	Title   string
-	Links   []PluginLink
+	Plugin string
+	Source Source
+	Name   string
+	Title  string
+	Links  []PluginLink
+	// AddAll says that every link is wanted: do not ask which.
+	AddAll  bool
 	Failure string
 }
