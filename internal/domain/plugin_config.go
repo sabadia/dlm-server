@@ -36,6 +36,6 @@ type ConfigSchema struct {
 
 // PluginConfig is a plugin's settings: what it declares and what is set.
 type PluginConfig struct {
-	Declared ConfigSchema   `json:"schema" doc:"The settings the plugin declares; no fields when it has none."`
+	Declared ConfigSchema   `json:"form" doc:"The settings the plugin declares; no fields when it has none."`
 	Values   map[string]any `json:"values" doc:"The current values, with defaults filled in."`
 }

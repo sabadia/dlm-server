@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -46,6 +47,30 @@ func TestPluginSettingsOperations(t *testing.T) {
 			if w.Code != http.StatusForbidden || strings.Contains(w.Body.String(), "s3cret") {
 				t.Errorf("%s with a restricted token = %d %s", method, w.Code, w.Body)
 			}
+		}
+	}
+}
+
+// Every response may carry $schema, and generated clients drop the "$": a
+// property named schema beside it does not compile there.
+func TestNoResponseHasASchemaProperty(t *testing.T) {
+	raw, err := json.Marshal(newTestServer(t).API().OpenAPI())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Components struct {
+			Schemas map[string]struct {
+				Properties map[string]any `json:"properties"`
+			} `json:"schemas"`
+		} `json:"components"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	for name, s := range doc.Components.Schemas {
+		if _, ok := s.Properties["schema"]; ok && s.Properties["$schema"] != nil {
+			t.Errorf("%s has both schema and $schema", name)
 		}
 	}
 }

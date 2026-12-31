@@ -84,7 +84,7 @@ func (c *Client) DeletePlugin(ctx context.Context, name string) error {
 type PluginConfig struct {
 	Schema struct {
 		Fields []map[string]any `json:"fields"`
-	} `json:"schema"`
+	} `json:"form"`
 	Values map[string]any `json:"values"`
 }
 

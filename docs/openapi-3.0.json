@@ -2900,7 +2900,7 @@
             "readOnly": true,
             "type": "string"
           },
-          "schema": {
+          "form": {
             "$ref": "#/components/schemas/ConfigSchema",
             "description": "The settings the plugin declares; no fields when it has none."
           },
@@ -2911,7 +2911,7 @@
           }
         },
         "required": [
-          "schema",
+          "form",
           "values"
         ],
         "type": "object"
