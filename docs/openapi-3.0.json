@@ -2832,6 +2832,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "browser": {
+            "type": "boolean"
+          },
           "configurable": {
             "type": "boolean"
           },

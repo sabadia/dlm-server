@@ -29,6 +29,11 @@ const (
 	maxErrorText     = 500
 )
 
+// PageRunner runs a function on a web page (browser.Resolver).
+type PageRunner interface {
+	Evaluate(ctx context.Context, s domain.PageScript) ([]byte, error)
+}
+
 // ErrNoHandler means the plugin registered no function for a hook.
 var ErrNoHandler = errors.New("plugin: no handler registered for the hook")
 
@@ -44,6 +49,9 @@ type Env struct {
 	// Config is the plugin's settings as JSON, given to the script as
 	// dlm.config; empty means an empty object.
 	Config []byte
+	// Browser serves dlm.browser for a plugin whose manifest asks for it; nil
+	// disables it.
+	Browser PageRunner
 }
 
 // Instance is one loaded plugin: a JavaScript runtime with the plugin's
@@ -55,6 +63,7 @@ type Instance struct {
 	timeout time.Duration
 	httpc   *http.Client
 	kv      *kvStore
+	pages   PageRunner
 
 	// Set by Load and read without the lock, so that asking whether a plugin
 	// wants a link never waits for a running call.
@@ -102,6 +111,9 @@ func Load(ctx context.Context, m *Manifest, script []byte, env Env) (*Instance, 
 			return nil
 		}
 		i.httpc = &c
+	}
+	if m.Browser {
+		i.pages = env.Browser
 	}
 	i.vm.SetMaxCallStackSize(maxCallStack)
 	i.install() //nolint:contextcheck // goja callbacks carry no context: the running call's is kept on the instance
@@ -355,6 +367,10 @@ func (i *Instance) install() {
 		return vm.ToValue(keys)
 	})
 	_ = dlm.Set("storage", st)
+
+	br := vm.NewObject()
+	_ = br.Set("evaluate", i.evaluate)
+	_ = dlm.Set("browser", br)
 	_ = vm.Set("dlm", dlm)
 }
 
@@ -363,6 +379,44 @@ func (i *Instance) storage() *kvStore {
 		panic(i.vm.NewTypeError("dlm.storage is not available"))
 	}
 	return i.kv
+}
+
+// evaluate implements dlm.browser.evaluate(url, fn, {waitFor, timeout}). The
+// error it throws has a code, such as browser.script_failed.
+func (i *Instance) evaluate(call goja.FunctionCall) goja.Value {
+	vm := i.vm
+	if i.pages == nil {
+		panic(vm.NewTypeError(`dlm.browser is not available: set "browser": true in the manifest`))
+	}
+	s := domain.PageScript{URL: call.Argument(0).String(), Function: call.Argument(1).String()}
+	// Stop before the call to the plugin does, so the script can handle it.
+	limit := i.timeout - time.Second
+	s.Timeout = min(30*time.Second, limit)
+	if o, ok := call.Argument(2).Export().(map[string]any); ok {
+		if w, ok := o["waitFor"].(string); ok {
+			s.WaitFor = w
+		}
+		if ms, ok := o["timeout"].(int64); ok && ms > 0 {
+			s.Timeout = min(time.Duration(ms)*time.Millisecond, limit)
+		}
+	}
+	s.Timeout = max(s.Timeout, time.Second)
+	data, err := i.pages.Evaluate(i.callCtx, s)
+	if err != nil {
+		code, _, _ := domain.Describe(err)
+		e := vm.NewGoError(errors.New(strings.TrimPrefix(err.Error(), "domain: ")))
+		_ = e.Set("code", code)
+		panic(e)
+	}
+	parsed, ok := goja.AssertFunction(vm.Get("JSON").ToObject(vm).Get("parse"))
+	if !ok {
+		panic(vm.NewTypeError("JSON.parse is not available"))
+	}
+	out, err := parsed(goja.Undefined(), vm.ToValue(string(data)))
+	if err != nil {
+		panic(vm.NewGoError(err))
+	}
+	return out
 }
 
 // fetch implements dlm.http.get and post.

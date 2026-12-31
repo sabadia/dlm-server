@@ -147,7 +147,7 @@ func (s *TaskService) Resolve(ctx context.Context, in ResolveInput) (*ResolveRes
 	if err != nil {
 		return nil, err
 	}
-	in.Source, _ = s.applyPlugins(ctx, in.Source)
+	in.Source, _ = s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source)
 	eng, err := s.d.Engines.Select(in.Source)
 	if err != nil {
 		return nil, fmt.Errorf("service: resolve: %w", err)
@@ -195,8 +195,12 @@ func (s *TaskService) Create(ctx context.Context, in CreateTaskInput) (*domain.T
 	}
 	queueID := cmpOr(in.QueueID, domain.MainQueueID)
 	if in.ResolveID == "" {
+		eff, err := effective(ctx, s.d, queueID, in.Settings)
+		if err != nil {
+			return nil, err
+		}
 		var name string
-		if in.Source, name = s.applyPlugins(ctx, in.Source); in.Name == "" {
+		if in.Source, name = s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source); in.Name == "" {
 			in.Name = name
 		}
 	}
@@ -261,6 +265,15 @@ func (s *TaskService) Create(ctx context.Context, in CreateTaskInput) (*domain.T
 		s.d.Scheduler.Wake()
 	}
 	return t, nil
+}
+
+// withBrowserUsage tells what runs for the download when its settings turn the
+// browser off.
+func withBrowserUsage(ctx context.Context, st settings.Settings) context.Context {
+	if st.BrowserUsage.OrElse(settings.BrowserAuto) != settings.BrowserNever {
+		return ctx
+	}
+	return callctx.With(ctx, callctx.Caller{NoBrowser: true})
 }
 
 // applyPlugins lets the plugins turn a plain link into the one to download. A

@@ -40,6 +40,8 @@ type Options struct {
 	Logger *slog.Logger
 	// HTTP sends the requests of dlm.http (see Env.HTTP).
 	HTTP *http.Client
+	// Browser serves dlm.browser (see Env.Browser).
+	Browser PageRunner
 	// Git clones git sources; default RunGit.
 	Git   GitClone
 	Clock func() time.Time
@@ -94,7 +96,7 @@ func (m *Manager) storageFile(name string) string {
 }
 
 func (m *Manager) env(name string) Env {
-	return Env{Logger: m.plog(name), HTTP: m.opts.HTTP, StorageFile: m.storageFile(name)}
+	return Env{Logger: m.plog(name), HTTP: m.opts.HTTP, StorageFile: m.storageFile(name), Browser: m.opts.Browser}
 }
 
 // ring returns the log ring of a plugin, creating it on first use.
@@ -183,6 +185,7 @@ func (e *entry) info() *domain.Plugin {
 	if e.man != nil {
 		p.Hooks, p.Net = e.man.HookNames(), e.man.Net
 		p.Configurable = e.man.Config != nil
+		p.Browser = e.man.Browser
 	}
 	return p
 }

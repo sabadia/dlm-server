@@ -16,6 +16,9 @@ type Plugin struct {
 	Hooks []string `json:"hooks"`
 	// Net are the hosts the plugin may contact.
 	Net []string `json:"net,omitempty"`
+	// Browser reports that the plugin may open web pages in the headless
+	// browser with the stored cookies.
+	Browser bool `json:"browser,omitempty"`
 	// Configurable reports that the plugin declares settings.
 	Configurable bool `json:"configurable,omitempty"`
 	// Error is why the plugin is not running although it is enabled (its files
