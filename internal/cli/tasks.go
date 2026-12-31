@@ -231,6 +231,7 @@ func (a *app) newTaskCommand() *cobra.Command {
 }
 
 type taskAddFlags struct {
+	pick        string
 	file        string
 	queue       string
 	name        string
@@ -299,10 +300,12 @@ func (a *app) newTaskAddCommand() *cobra.Command {
 			"One URL creates a single task (create-task); several URLs or a file create them in one batch " +
 			"(create-tasks) and print one result per URL. Settings flags apply to every task.\n\n" +
 			"A URL can be a magnet link, an ed2k:// link, or the path of a local .torrent file, which is sent to the daemon (files above 512 KiB are uploaded as they are).\n\n" +
+			"A plugin may find several files on a page: the command then lists them and asks which to add, or takes --pick.\n\n" +
 			"--ytdlp downloads a video or audio page with yt-dlp instead of fetching the URL itself; --format picks the " +
 			"yt-dlp format (for example 'bv*[height<=720]+ba/b') or the quality of an HLS/DASH stream (for example 720).",
 		Example: "  dlm task add https://example.com/file.iso --queue <id> --speed-limit 1MB\n" +
 			"  dlm task add -f urls.txt --paused\n" +
+			"  dlm task add https://site.example/gallery --pick 1,3-5\n" +
 			"  dlm task add 'https://example.com/img[001-100].jpg' --expand\n" +
 			"  dlm task add https://a.example/f.iso --mirror https://b.example/f.iso --mirror https://c.example/f.iso\n" +
 			"  dlm task add ./ubuntu.iso.torrent 'magnet:?xt=urn:btih:...'\n" +
@@ -323,6 +326,9 @@ func (a *app) newTaskAddCommand() *cobra.Command {
 				return &usageError{err: errors.New("give at least one URL or --file")}
 			}
 			batch := len(urls) > 1 || f.file != "" || f.expand
+			if batch && f.pick != "" {
+				return &usageError{err: errors.New("--pick can only be used with a single URL")}
+			}
 			if batch && f.name != "" {
 				return &usageError{err: errors.New("--name can only be used with a single URL")}
 			}
@@ -386,6 +392,13 @@ func (a *app) newTaskAddCommand() *cobra.Command {
 			}
 			if !batch {
 				t, err := c.CreateTask(cmd.Context(), reqs[0])
+				var apiErr *client.APIError
+				if errors.As(err, &apiErr) && apiErr.Code == codeMultipleLinks {
+					if f.name != "" {
+						return &usageError{err: errors.New("--name cannot name the several files of this page")}
+					}
+					return a.addPicked(cmd.Context(), cmd, c, reqs[0], layer, f.pick)
+				}
 				if err != nil {
 					return err //nolint:wrapcheck // client errors are already user-facing
 				}
@@ -399,6 +412,7 @@ func (a *app) newTaskAddCommand() *cobra.Command {
 		},
 	}
 	fl := cmd.Flags()
+	fl.StringVar(&f.pick, "pick", "", "which files to add when a plugin finds several on the page: 1,3-5 or all (without it, a terminal asks)")
 	fl.StringVarP(&f.file, "file", "f", "", "read URLs from this file, one per line ('-' for stdin)")
 	fl.StringVar(&f.queue, "queue", "", "queue ID (default: Main)")
 	fl.StringVar(&f.name, "name", "", "file name (single URL only; default: detected)")

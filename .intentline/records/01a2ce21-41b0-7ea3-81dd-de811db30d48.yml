@@ -1,0 +1,32 @@
+schema_version: 1
+id: 01a2ce21-41b0-7ea3-81dd-de811db30d48
+status: draft
+created_at: '2026-12-31T22:03:35Z'
+updated_at: '2026-12-31T22:03:35Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P17.5 (#214): choose which files of a page to add from the command line'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: internal/cli/pick_test.go
+  exit_code: null
+links:
+- path: internal/cli/pick.go
+  start_line: null
+  end_line: null
+- path: internal/cli/tasks.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

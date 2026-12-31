@@ -63,8 +63,9 @@ func newE2E(t *testing.T) *e2e {
 	}
 	fb := &fakeBrowser{}
 	life := &fakeLifecycle{}
+	plugins := plugin.NewManager(plugin.Options{Dir: filepath.Join(t.TempDir(), "plugins"), Store: store})
 	svc := daemon.NewServices(service.Deps{
-		Store: store, Engines: reg, Resolves: resolves,
+		Store: store, Engines: reg, Resolves: resolves, Plugins: plugins,
 		Defaults: func() settings.Settings { return defaults },
 	})
 	jar := cookies.NewStore(store.Cookies(), cipher, cookies.Options{})
@@ -78,7 +79,7 @@ func newE2E(t *testing.T) *e2e {
 		Cookies: service.NewCookieService(jar), Capture: service.NewCaptureService(svc.Tasks, jar, svc.Refresh), Refresh: svc.Refresh, Browser: service.NewBrowserService(fb, svc.Tasks), Categories: svc.Categories,
 		Webhooks:    service.NewWebhookService(service.Deps{Store: store}, cipher, webhook.New(nil, nil, webhook.Options{})),
 		Credentials: service.NewCredentialService(service.Deps{Store: store}, cipher),
-		Plugins:     service.NewPluginService(plugin.NewManager(plugin.Options{Dir: filepath.Join(t.TempDir(), "plugins"), Store: store})),
+		Plugins:     service.NewPluginService(plugins),
 		System:      fakeSystem{},
 		Lifecycle:   life,
 	})
