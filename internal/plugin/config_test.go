@@ -35,8 +35,8 @@ func TestSettings(t *testing.T) {
 		t.Fatalf("install = %+v, %v", p, err)
 	}
 	resolve := func() string {
-		next, _, _ := f.m.Resolve(ctx, domain.Source{CurrentURL: "https://a.example/p"})
-		return next.CurrentURL
+		got, _ := f.m.Resolve(ctx, domain.Source{CurrentURL: "https://a.example/p"})
+		return got.Source.CurrentURL
 	}
 	if got := resolve(); got != "https://h.example/5/x" {
 		t.Errorf("with defaults = %q", got)

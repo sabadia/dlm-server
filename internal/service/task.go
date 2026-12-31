@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -60,6 +61,10 @@ type ResolveResult struct {
 	// DuplicateOf is set when another task already has this link, or the
 	// file name and size the probe found.
 	DuplicateOf *DuplicateHint `json:"duplicateOf,omitempty"`
+	// Links is set instead when a plugin found several files: there is nothing
+	// probed (no resolveId), and name is the page's title. Create a task from
+	// each wanted link's source.
+	Links []domain.PluginLink `json:"links,omitempty"`
 }
 
 // DuplicateHint names the task a new download would repeat.
@@ -147,7 +152,14 @@ func (s *TaskService) Resolve(ctx context.Context, in ResolveInput) (*ResolveRes
 	if err != nil {
 		return nil, err
 	}
-	in.Source, _ = s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source)
+	found, err := s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source)
+	if err != nil {
+		return nil, err
+	}
+	if len(found.Links) > 0 {
+		return &ResolveResult{Source: in.Source, Name: found.Title, Links: found.Links}, nil
+	}
+	in.Source = found.Source
 	eng, err := s.d.Engines.Select(in.Source)
 	if err != nil {
 		return nil, fmt.Errorf("service: resolve: %w", err)
@@ -199,9 +211,17 @@ func (s *TaskService) Create(ctx context.Context, in CreateTaskInput) (*domain.T
 		if err != nil {
 			return nil, err
 		}
-		var name string
-		if in.Source, name = s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source); in.Name == "" {
-			in.Name = name
+		found, err := s.applyPlugins(withBrowserUsage(ctx, eff.Settings), in.Source)
+		if err != nil {
+			return nil, err
+		}
+		if n := len(found.Links); n > 0 {
+			return nil, domain.InvalidArgumentCode("plugin.multiple_links",
+				map[string]string{"plugin": found.Plugin, "count": strconv.Itoa(n)},
+				"service: create task: plugin %s found %d files; look the link up and choose from them", found.Plugin, n)
+		}
+		if in.Source = found.Source; in.Name == "" {
+			in.Name = found.Name
 		}
 	}
 	if err := validateName(in.Name); err != nil {
@@ -279,22 +299,36 @@ func withBrowserUsage(ctx context.Context, st settings.Settings) context.Context
 // applyPlugins lets the plugins turn a plain link into the one to download. A
 // result that is not a valid source is ignored, and so is a name that is not
 // a valid file name: a plugin can improve a download, not break it.
-func (s *TaskService) applyPlugins(ctx context.Context, src domain.Source) (domain.Source, string) {
+func (s *TaskService) applyPlugins(ctx context.Context, src domain.Source) (domain.PluginResolution, error) {
+	none := domain.PluginResolution{Source: src}
 	if s.d.Plugins == nil || (src.ResolverKind != "" && src.ResolverKind != domain.ResolverDirect) {
-		return src, ""
+		return none, nil
 	}
-	next, name, ok := s.d.Plugins.Resolve(ctx, src)
+	found, ok := s.d.Plugins.Resolve(ctx, src)
 	if !ok {
-		return src, ""
+		return none, nil
 	}
-	if err := next.Validate(); err != nil {
+	if found.Failure != "" {
+		return none, domain.InvalidArgumentCode("plugin.resolve_failed",
+			map[string]string{"plugin": found.Plugin, "reason": found.Failure},
+			"service: plugin %s: %s", found.Plugin, found.Failure)
+	}
+	if len(found.Links) > 0 {
+		for i := range found.Links {
+			if validateName(found.Links[i].Name) != nil {
+				found.Links[i].Name = ""
+			}
+		}
+		return found, nil
+	}
+	if err := found.Source.Validate(); err != nil {
 		s.d.Logger.WarnContext(ctx, "ignoring a plugin's source", "error", err)
-		return src, ""
+		return none, nil
 	}
-	if name = strings.TrimSpace(name); validateName(name) != nil {
-		name = ""
+	if found.Name = strings.TrimSpace(found.Name); validateName(found.Name) != nil {
+		found.Name = ""
 	}
-	return next, name
+	return found, nil
 }
 
 // checkDuplicate refuses a task that repeats another one: the same link, the

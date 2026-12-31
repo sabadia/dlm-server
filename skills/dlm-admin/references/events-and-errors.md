@@ -61,4 +61,4 @@ New codes may appear, and generated ones follow the pattern `<entity>.not_found`
 | Native host | `native_host.local_only`, `native_host.nothing_to_install` |
 | Tokens | `token.bad_name`, `token.bad_scope` |
 | System | `origin.failed`, `browser.unavailable`, `browser.running`, `browser.not_a_page` (the address is a file: add it as a download), `service.unavailable`, `request.cancelled` |
-| Plugins | `plugin.config_invalid` (`path`, `reason`), `browser.script_failed` (`reason`), `browser.script_timeout`, `browser.disabled` (browserUsage is `never`), `browser.local_address` |
+| Plugins | `plugin.config_invalid` (`path`, `reason`), `browser.script_failed` (`reason`), `browser.script_timeout`, `browser.disabled` (browserUsage is `never`), `browser.local_address`, `plugin.resolve_failed` (`plugin`, `reason`), `plugin.multiple_links` (`plugin`, `count`) |

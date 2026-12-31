@@ -58,7 +58,7 @@ func TestPatternsFromSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	handled := func(url string) bool {
-		_, _, ok := f.m.Resolve(ctx, domain.Source{CurrentURL: url})
+		_, ok := f.m.Resolve(ctx, domain.Source{CurrentURL: url})
 		return ok
 	}
 	if handled("https://on.test/a") {

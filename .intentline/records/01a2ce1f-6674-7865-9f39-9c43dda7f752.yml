@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a2ce1f-6674-7865-9f39-9c43dda7f752
+status: draft
+created_at: '2026-12-31T22:01:34Z'
+updated_at: '2026-12-31T22:01:34Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P17.4 (#213): let a plugin return several files or a visible error, so a page can offer a pick-list instead of downloading its HTML'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: internal/api/plugin_links_test.go
+  exit_code: null
+links:
+- path: internal/plugin/links.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/manager.go
+  start_line: null
+  end_line: null
+- path: internal/service/task.go
+  start_line: null
+  end_line: null
+- path: internal/domain/plugin_resolution.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null

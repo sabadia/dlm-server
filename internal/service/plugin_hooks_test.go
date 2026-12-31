@@ -14,9 +14,9 @@ type fakePlugins struct {
 	seen    []string
 }
 
-func (f *fakePlugins) Resolve(_ context.Context, src domain.Source) (domain.Source, string, bool) {
+func (f *fakePlugins) Resolve(_ context.Context, src domain.Source) (domain.PluginResolution, bool) {
 	f.seen = append(f.seen, src.CurrentURL)
-	return f.next, f.name, f.handled
+	return domain.PluginResolution{Source: f.next, Name: f.name}, f.handled
 }
 
 func TestCreateLetsPluginsResolveTheLink(t *testing.T) {

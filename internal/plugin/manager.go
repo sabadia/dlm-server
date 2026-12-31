@@ -397,24 +397,34 @@ type resolution struct {
 	Headers   map[string]string `json:"headers"`
 	Mirrors   []string          `json:"mirrors"`
 	MediaHint string            `json:"mediaHint"`
+	// StreamKind says that url is an HLS or DASH manifest although its path
+	// does not show it.
+	StreamKind string `json:"streamKind"`
 }
 
 func parseResolution(v any) (*resolution, error) {
 	if v == nil {
 		return nil, nil //nolint:nilnil // the plugin does not handle the link
 	}
-	raw, err := json.Marshal(v)
-	if err != nil {
-		return nil, fmt.Errorf("the result cannot be read: %w", err)
-	}
 	var r resolution
-	if err := json.Unmarshal(raw, &r); err != nil {
-		return nil, fmt.Errorf("the result must be null or an object with a url: %w", err)
+	if err := decode(v, &r); err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(r.URL) == "" {
 		return nil, errors.New("the result has no url")
 	}
 	return &r, nil
+}
+
+func decode(v, into any) error {
+	raw, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Errorf("the result cannot be read: %w", err)
+	}
+	if err := json.Unmarshal(raw, into); err != nil {
+		return fmt.Errorf("the result must be null or an object with a url, links or error: %w", err)
+	}
+	return nil
 }
 
 // apply returns src with the resolution's link and context.
@@ -450,6 +460,7 @@ func (r *resolution) apply(src domain.Source) domain.Source {
 	if r.MediaHint != "" {
 		next.MediaHint = r.MediaHint
 	}
+	next.StreamKind = r.StreamKind
 	return next
 }
 
@@ -475,33 +486,35 @@ func taskArg(t *domain.Task) map[string]any {
 }
 
 // Resolve runs the resolve hook of the enabled plugins whose patterns match
-// src, in plugin-name order, and returns the first link a plugin gives back,
-// with the file name it suggested. handled is false when no plugin took the
-// link. A plugin that fails is logged and skipped: a broken plugin must not
-// stop a download.
-func (m *Manager) Resolve(ctx context.Context, src domain.Source) (next domain.Source, name string, handled bool) {
+// src, in plugin-name order, and returns the first answer a plugin gives back.
+// handled is false when no plugin took the link. A plugin that throws or
+// returns something unusable is logged and skipped: a broken plugin must not
+// stop a download. A plugin that wants the user to see a failure returns
+// {error}.
+func (m *Manager) Resolve(ctx context.Context, src domain.Source) (out domain.PluginResolution, handled bool) {
 	for _, inst := range m.running() {
 		man := inst.Manifest()
 		if !inst.Matches(HookResolve, src.CurrentURL) || !inst.Handles(HookResolve) {
 			continue
 		}
-		out, err := inst.Call(ctx, HookResolve, sourceArg(src))
+		result, err := inst.Call(ctx, HookResolve, sourceArg(src))
 		if err != nil {
 			m.plog(man.Name).Warn("plugin resolve failed", "url", redactURL(src.CurrentURL), "error", err)
 			continue
 		}
-		res, err := parseResolution(out)
+		res, ok, err := parseAnswer(result, src)
 		if err != nil {
 			m.plog(man.Name).Warn("plugin resolve returned something unusable", "error", err)
 			continue
 		}
-		if res == nil {
+		if !ok {
 			continue
 		}
-		m.plog(man.Name).Info("plugin resolved a link", "url", redactURL(src.CurrentURL))
-		return res.apply(src), res.Name, true
+		res.Plugin = man.Name
+		m.plog(man.Name).Info("plugin resolved a link", "url", redactURL(src.CurrentURL), "files", len(res.Links), "failed", res.Failure != "")
+		return res, true
 	}
-	return src, "", false
+	return domain.PluginResolution{Source: src}, false
 }
 
 // Refresh asks the plugins for a new link for a task whose link expired. It
