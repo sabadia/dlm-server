@@ -68,6 +68,10 @@ type HookSpec struct {
 	// * stands for any run of characters ("https://*.example.com/*"). Empty
 	// means every link.
 	Match []string `json:"match,omitempty"`
+	// MatchConfig takes the patterns from a setting instead: a stringList
+	// field, or "list.column". Without any pattern set, the hook matches
+	// nothing.
+	MatchConfig string `json:"matchConfig,omitempty"`
 }
 
 // ParseManifest decodes and validates a manifest. Errors match
@@ -108,6 +112,14 @@ func (m *Manifest) Validate() error {
 	for name, spec := range m.Hooks {
 		if !slices.Contains(Hooks, name) {
 			return domain.InvalidArgument("plugin %q: unknown hook %q (use %s)", m.Name, name, strings.Join(Hooks, ", "))
+		}
+		if spec.MatchConfig != "" {
+			if len(spec.Match) > 0 {
+				return domain.InvalidArgument("plugin %q: hook %q has both match and matchConfig", m.Name, name)
+			}
+			if _, _, ok := matchColumn(m.Config, spec.MatchConfig); !ok {
+				return domain.InvalidArgument("plugin %q: hook %q: matchConfig %q must name a stringList setting", m.Name, name, spec.MatchConfig)
+			}
 		}
 		if len(spec.Match) > maxMatch {
 			return domain.InvalidArgument("plugin %q: hook %q has more than %d match patterns", m.Name, name, maxMatch)
@@ -160,10 +172,14 @@ func (m *Manifest) HookNames() []string {
 
 // Matches reports whether the hook applies to url. A hook without patterns
 // applies to every link; start, error and done hooks are matched against the
-// task's link too.
+// task's link too. Patterns from settings (matchConfig) are not known to the
+// manifest: see Instance.Matches.
 func (m *Manifest) Matches(hook, url string) bool {
 	spec, ok := m.Hooks[hook]
 	if !ok {
+		return false
+	}
+	if spec.MatchConfig != "" {
 		return false
 	}
 	if len(spec.Match) == 0 {

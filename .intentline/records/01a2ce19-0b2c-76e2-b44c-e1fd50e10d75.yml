@@ -1,0 +1,38 @@
+schema_version: 1
+id: 01a2ce19-0b2c-76e2-b44c-e1fd50e10d75
+status: draft
+created_at: '2026-12-31T21:54:37Z'
+updated_at: '2026-12-31T21:54:37Z'
+affirmed_at: null
+affirmed_by: null
+author:
+  kind: agent
+  name: null
+  tool: claude-code
+goal: 'P17.2 (#211): take a hook''s URL patterns from the user''s settings, so a scraping rule decides which pages it handles'
+constraints: []
+rejected: []
+assumptions: []
+falsifier: ''
+evidence:
+- kind: test
+  ref: internal/plugin/pattern_test.go
+  exit_code: null
+links:
+- path: internal/plugin/pattern.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/manifest.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/runtime.go
+  start_line: null
+  end_line: null
+- path: internal/plugin/manager.go
+  start_line: null
+  end_line: null
+adr: null
+risks: []
+source:
+  kind: flags
+  ref: null
