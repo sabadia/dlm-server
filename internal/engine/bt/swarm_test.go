@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -73,6 +74,19 @@ func testClientConfig(t *testing.T, dir string) *torrent.ClientConfig {
 	return cc
 }
 
+// newClient starts a torrent client on a free port. It takes a TCP port first
+// and then the same UDP port, which Windows reserves some of ("forbidden by its
+// access permissions"), so a refused port is tried again with another one.
+func newClient(cc *torrent.ClientConfig) (cl *torrent.Client, err error) {
+	for range 10 {
+		cl, err = torrent.NewClient(cc)
+		if err == nil || !strings.Contains(err.Error(), "listen") {
+			break
+		}
+	}
+	return cl, err
+}
+
 // newSwarm writes files below a temp directory, seeds them and starts a
 // tracker that announces the seeder. single makes a one-file torrent out of
 // the only entry of files.
@@ -124,7 +138,7 @@ func newSwarmTweak(t *testing.T, tweak func(*torrent.ClientConfig), name string,
 
 	cc := testClientConfig(t, seedDir)
 	tweak(cc)
-	s.seeder, err = torrent.NewClient(cc)
+	s.seeder, err = newClient(cc)
 	if err != nil {
 		t.Fatal(err)
 	}

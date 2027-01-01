@@ -42,7 +42,7 @@ func leech(t *testing.T, sw *swarm, port int) {
 	mi.Announce, mi.AnnounceList = "", nil
 	dir := tempDir(t)
 	cc := testClientConfig(t, dir)
-	cl, err := torrent.NewClient(cc)
+	cl, err := newClient(cc)
 	if err != nil {
 		t.Fatal(err)
 	}
