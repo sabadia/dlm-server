@@ -90,6 +90,12 @@ func (s *fakeScheduler) run(t *testing.T, store storage.Store, taskID string) {
 		}
 	})
 	waitFor(t, func() bool {
+		// A small download can be over before it is ever seen running.
+		select {
+		case <-rt.done:
+			return true
+		default:
+		}
 		got, err := store.Tasks().Get(context.Background(), taskID)
 		return err == nil && got.Status == domain.StatusRunning
 	})
